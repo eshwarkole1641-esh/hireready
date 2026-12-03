@@ -1,6 +1,6 @@
-# CareerOS: Proof-of-Work & Industry Alignment Engine
+# HireReadyOS: Proof-of-Work & Industry Alignment Engine
 
-CareerOS solves the **Blind Grind & AI Dependency Trap** in Indian engineering colleges—turning passive DSA memorization and tutorial clones into verifiable production engineering clarity, anti-tutorial problem statements, metric-driven resume diffs, and live Hiring Jury defenses.
+HireReadyOS solves the **Blind Grind & AI Dependency Trap** in Indian engineering colleges—turning passive DSA memorization and tutorial clones into verifiable production engineering clarity, anti-tutorial problem statements, metric-driven resume diffs, and live Hiring Jury defenses.
 
 ## Architecture Overview
 
@@ -15,7 +15,7 @@ CareerOS solves the **Blind Grind & AI Dependency Trap** in Indian engineering c
 +-----------------------------------------------------------------------------+
 |  Express Security & Performance Gateway (/server/src)                       |
 |  - helmet (CSP, HSTS, X-Content-Type-Options) + Restrictive CORS            |
-|  - compression (gzip) + 50KB Payload Guard + express-rate-limit (30/15m)    |
+|  - compression (gzip) + 50KB Payload Guard + express-rate-limit (60/15m)    |
 |  - Zod Input Validation + HTML/XSS Sanitizer + PDF %PDF- Magic-Byte Check   |
 +--------------------------------------+--------------------------------------+
                                        |
@@ -30,7 +30,7 @@ CareerOS solves the **Blind Grind & AI Dependency Trap** in Indian engineering c
                                                    +--------------------------+
 ```
 
-## The 8 Integrated CareerOS Modules
+## The 8 Integrated HireReadyOS Modules
 
 1. **Discover — Industry Reality Translator** (`POST /api/discover`): Converts college topics (e.g., _Arrays & Sliding Window_, _SQL Joins_) into production workloads (rate limiters, query planners) and 3 career tracks (_Core Engineering_, _High-Growth Product_, _Emerging AI/Systems_).
 2. **Roadmap — Purpose-Driven Reverse Roadmap** (`POST /api/roadmap`): Splits milestones into _Foundations (The Why)_, _Production Skills (The How)_, and _Proof-of-Work (The Evidence)_.
@@ -76,7 +76,7 @@ npm start
 
 ```bash
 # Deploy directly from source to Google Cloud Run
-gcloud run deploy careeros \
+gcloud run deploy hirereadyos \
   --source . \
   --region asia-south1 \
   --allow-unauthenticated \
@@ -84,15 +84,15 @@ gcloud run deploy careeros \
   --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
 
 # Or test the multi-stage container locally
-docker build -t careeros .
-docker run -p 8080:8080 -e GEMINI_API_KEY="your_key" careeros
+docker build -t hirereadyos .
+docker run -p 8080:8080 -e GEMINI_API_KEY="your_key" hirereadyos
 ```
 
-The multi-stage `Dockerfile` uses `node:22-alpine`, strips dev dependencies (`--omit=dev`), enables gzip compression, handles `SIGTERM`/`SIGINT` graceful shutdown, runs as non-root `appuser`, and listens on `process.env.PORT || 8080`.
+The multi-stage `Dockerfile` uses `node:22-alpine`, prunes dev dependencies in the builder stage so runtime dependencies are copied without a second install, enables gzip compression, handles `SIGTERM`/`SIGINT` graceful shutdown, runs as non-root `appuser`, and listens on `process.env.PORT || 8080`.
 
 ## API Documentation
 
-All `/api/*` endpoints enforce `50KB` payload caps, Zod schema validation, HTML/script sanitization, `30 req / 15 min` rate limiting, and SHA-256 response caching.
+All `/api/*` endpoints enforce `50KB` payload caps, Zod schema validation, HTML/script sanitization, `60 req / 15 min` rate limiting, and SHA-256 response caching.
 
 | Endpoint              | Method | Request Body                                                                           | Response                                             |
 | --------------------- | ------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------- |

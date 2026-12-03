@@ -98,7 +98,7 @@ export default function App() {
             <div className="flex flex-col gap-4 border-b border-slate-800 pb-4 lg:flex-row lg:items-center lg:justify-between">
               <div
                 role="tablist"
-                aria-label="CareerOS Modules"
+                aria-label="HireReadyOS Modules"
                 className="flex items-center gap-1.5 overflow-x-auto pb-1"
               >
                 {WORKSPACE_TABS.map((tab) => {
@@ -260,7 +260,7 @@ export default function App() {
 
       <footer className="border-t border-slate-800/80 bg-[#0B0F17] py-6">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-2 px-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>CareerOS — Proof-of-Work &amp; Industry Alignment Engine</p>
+          <p>HireReadyOS — Proof-of-Work &amp; Industry Alignment Engine</p>
           <p>Built for Indian engineering students escaping blind DSA &amp; tutorial clones.</p>
         </div>
       </footer>

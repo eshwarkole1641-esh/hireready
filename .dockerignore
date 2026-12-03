@@ -7,3 +7,11 @@ coverage
 !.env.example
 .aistudio
 *.log
+bun.lock
+README.md
+eslint.config.mjs
+vitest.config.ts
+.prettierrc
+.prettierignore
+client/tests
+server/tests

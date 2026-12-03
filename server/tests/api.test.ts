@@ -194,7 +194,7 @@ function createMockAiService(): AiExecutionService {
   };
 }
 
-describe('CareerOS API Integration Tests', () => {
+describe('HireReadyOS API Integration Tests', () => {
   it('returns 200 on /api/health and caches identical /api/discover calls', async () => {
     const aiService = createMockAiService();
     const cacheService = new CacheService(300);
@@ -344,14 +344,14 @@ describe('CareerOS API Integration Tests', () => {
 
     const sameOriginRes = await request(app)
       .post('/api/discover')
-      .set('Host', 'careeros-prod.a.run.app')
-      .set('Origin', 'https://careeros-prod.a.run.app')
+      .set('Host', 'hirereadyos-prod.a.run.app')
+      .set('Origin', 'https://hirereadyos-prod.a.run.app')
       .send({ topic: 'SQL Joins' });
     expect(sameOriginRes.status).toBe(200);
 
     const crossOriginRes = await request(app)
       .post('/api/discover')
-      .set('Host', 'careeros-prod.a.run.app')
+      .set('Host', 'hirereadyos-prod.a.run.app')
       .set('Origin', 'https://untrusted-app.run.app')
       .send({ topic: 'SQL Joins' });
 

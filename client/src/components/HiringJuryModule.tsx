@@ -91,7 +91,7 @@ export default function HiringJuryModule({
   const handleCopyVerdict = async () => {
     if (!evaluationData) return;
     const summaryText = [
-      `CareerOS Hiring Jury Verdict — ${projectTitle}`,
+      `HireReadyOS Hiring Jury Verdict — ${projectTitle}`,
       `Verdict: ${evaluationData.verdictStatus} (${evaluationData.scores.overallScore}/100)`,
       `Depth: ${evaluationData.scores.depthOfUnderstanding}/100 | Trade-offs: ${evaluationData.scores.tradeoffReasoning}/100 | Hireability: ${evaluationData.scores.hireability}/100`,
       `Summary: ${evaluationData.verdictSummary}`,

@@ -27,7 +27,7 @@ export function Navbar({ hasOnboarded, activeTab, onNavigate, onResetPlan }: Nav
           }}
           className="text-xl font-semibold tracking-tight text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
         >
-          CareerOS
+          HireReadyOS
         </a>
 
         <nav aria-label="Primary sections" className="hidden md:flex items-center gap-6">

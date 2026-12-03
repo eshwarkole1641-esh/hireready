@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 
-describe('CareerOS Frontend App & Accessibility', () => {
+describe('HireReadyOS Frontend App & Accessibility', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -99,7 +99,7 @@ describe('CareerOS Frontend App & Accessibility', () => {
     fireEvent.click(launchBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/8-Module CareerOS Execution Matrix/i)).toBeInTheDocument();
+      expect(screen.getByText(/8-Module HireReadyOS Execution Matrix/i)).toBeInTheDocument();
     });
 
     expect(mockFetch).toHaveBeenCalledWith('/api/discover', expect.any(Object));

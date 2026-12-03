@@ -135,7 +135,7 @@ export function BentoOverview({
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-100">
-            8-Module CareerOS Execution Matrix
+            8-Module HireReadyOS Execution Matrix
           </h2>
           <span className="text-xs text-slate-400">
             Select any block to inspect or execute deliverables

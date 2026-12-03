@@ -623,7 +623,7 @@ export class GeminiService implements AiExecutionService {
     ].join('\n');
 
     return this.generateJson<AgentCoachResponse>(
-      'You are CareerOS Coach, a blunt, practical Staff Engineer guiding students from passive learning to demonstrable artifacts.',
+      'You are HireReadyOS Coach, a blunt, practical Staff Engineer guiding students from passive learning to demonstrable artifacts.',
       prompt,
       AGENT_COACH_SCHEMA,
     );
@@ -736,7 +736,7 @@ export class GeminiService implements AiExecutionService {
       `Current Industry Readiness: ${input.readinessScore}%`,
       `Target Role: ${input.targetRole}`,
       `Primary Stack: ${input.primaryStack}`,
-      `Completed CareerOS Modules: ${input.completedModulesCount}/8`,
+      `Completed HireReadyOS Modules: ${input.completedModulesCount}/8`,
       'Recommend 3 hackathon tracks (spanning 30%, 55%, 75% readiness gates), 3 open-source repository categories (spanning 20%, 45%, 70% gates), and 3 internship/job roles (spanning 40%, 65%, 85% gates) tailored to India & global remote engineering hiring.',
     ].join('\n');
 

@@ -37,7 +37,9 @@ async function startServer(): Promise<void> {
   }
 
   const server = app.listen(port, '0.0.0.0', () => {
-    console.log(`CareerOS server listening on http://0.0.0.0:${port} (${isProd ? 'prod' : 'dev'})`);
+    console.log(
+      `HireReadyOS server listening on http://0.0.0.0:${port} (${isProd ? 'prod' : 'dev'})`,
+    );
   });
 
   const shutdown = (signal: string) => {
@@ -55,6 +57,6 @@ async function startServer(): Promise<void> {
 }
 
 startServer().catch((error) => {
-  console.error('Failed to start CareerOS server:', error);
+  console.error('Failed to start HireReadyOS server:', error);
   process.exit(1);
 });

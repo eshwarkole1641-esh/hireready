@@ -15,7 +15,7 @@ import type { AiExecutionService } from '../services/geminiService';
 import { validateAndExtractPdf } from '../services/pdfService';
 
 /**
- * Controller handling all CareerOS API endpoints with Zod validation, SHA-256 caching, and AI delegation.
+ * Controller handling all HireReadyOS API endpoints with Zod validation, SHA-256 caching, and AI delegation.
  */
 export class CareerController {
   constructor(
@@ -27,7 +27,7 @@ export class CareerController {
   public health = (_req: Request, res: Response): void => {
     res.status(200).json({
       status: 'ok',
-      service: 'careeros-api',
+      service: 'hirereadyos-api',
       cache: this.cache.getStats(),
       timestamp: new Date().toISOString(),
     });
