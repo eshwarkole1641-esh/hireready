@@ -30,7 +30,7 @@ export default function App() {
     activeTab,
     setActiveTab,
     profile,
-    loadingModule,
+    loadingModules,
     errorMessage,
     clearError,
     liveAnnouncement,
@@ -91,7 +91,7 @@ export default function App() {
           <OnboardingConfusion
             initialProfile={profile}
             onLaunch={launchCareerClarity}
-            isLaunching={loadingModule === 'discover' || loadingModule === 'roadmap'}
+            isLaunching={Boolean(loadingModules.discover || loadingModules.roadmap)}
           />
         ) : (
           <div className="mx-auto max-w-[1400px] px-6 py-6 space-y-6">
@@ -174,7 +174,7 @@ export default function App() {
               <DiscoverModule
                 profile={profile}
                 data={discoverData}
-                isLoading={loadingModule === 'discover'}
+                isLoading={Boolean(loadingModules.discover)}
                 onTranslate={runDiscover}
               />
             )}
@@ -185,8 +185,8 @@ export default function App() {
                 roadmapData={roadmapData}
                 completedMilestoneIds={completedMilestoneIds}
                 coachData={agentCoachData}
-                isLoadingRoadmap={loadingModule === 'roadmap'}
-                isLoadingCoach={loadingModule === 'coach'}
+                isLoadingRoadmap={Boolean(loadingModules.roadmap)}
+                isLoadingCoach={Boolean(loadingModules.coach)}
                 onGenerateRoadmap={runRoadmap}
                 onToggleMilestone={toggleMilestone}
                 onAskCoach={runAgentCoach}
@@ -197,7 +197,7 @@ export default function App() {
               <BuildShowcaseModule
                 profile={profile}
                 data={projectsData}
-                isLoading={loadingModule === 'projects'}
+                isLoading={Boolean(loadingModules.projects)}
                 onGenerate={runProjects}
                 onSendToJury={(project) => {
                   setPrefilledJuryProject(project);
@@ -213,7 +213,7 @@ export default function App() {
                 <ResumeSurgeryModule
                   profile={profile}
                   data={resumeData}
-                  isLoading={loadingModule === 'resume'}
+                  isLoading={Boolean(loadingModules.resume)}
                   onAnalyze={runResumeSurgery}
                 />
               </Suspense>
@@ -229,8 +229,8 @@ export default function App() {
                   prefilledProject={prefilledJuryProject}
                   startData={juryStartData}
                   evaluationData={juryEvaluationData}
-                  isStarting={loadingModule === 'jury-start'}
-                  isEvaluating={loadingModule === 'jury-evaluate'}
+                  isStarting={Boolean(loadingModules['jury-start'])}
+                  isEvaluating={Boolean(loadingModules['jury-evaluate'])}
                   onStartJury={runJuryStart}
                   onEvaluateJury={runJuryEvaluate}
                 />
@@ -243,7 +243,7 @@ export default function App() {
                 readiness={readiness}
                 completedModulesCount={completedModulesCount}
                 data={opportunitiesData}
-                isLoading={loadingModule === 'opportunities'}
+                isLoading={Boolean(loadingModules.opportunities)}
                 onRefresh={() =>
                   runOpportunities({
                     readinessScore: readiness.score,

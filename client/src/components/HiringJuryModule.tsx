@@ -80,7 +80,7 @@ export default function HiringJuryModule({
   const handleEvaluate = async (e: FormEvent) => {
     e.preventDefault();
     if (!startData) return;
-    const qaPairs = startData.questions.map((q) => ({
+    const qaPairs = startData.questions.slice(0, 5).map((q) => ({
       panelist: q.panelist,
       question: q.question,
       answer: answers[q.id]?.trim() || 'No defense provided.',
@@ -96,9 +96,13 @@ export default function HiringJuryModule({
       `Depth: ${evaluationData.scores.depthOfUnderstanding}/100 | Trade-offs: ${evaluationData.scores.tradeoffReasoning}/100 | Hireability: ${evaluationData.scores.hireability}/100`,
       `Summary: ${evaluationData.verdictSummary}`,
     ].join('\n');
-    await navigator.clipboard.writeText(summaryText);
-    setCopiedVerdict(true);
-    window.setTimeout(() => setCopiedVerdict(false), 2000);
+    try {
+      await navigator.clipboard?.writeText(summaryText);
+      setCopiedVerdict(true);
+      window.setTimeout(() => setCopiedVerdict(false), 2000);
+    } catch {
+      // Clipboard API may be blocked in restricted iframe contexts
+    }
   };
 
   return (

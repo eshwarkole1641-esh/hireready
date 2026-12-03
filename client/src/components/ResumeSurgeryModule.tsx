@@ -37,14 +37,17 @@ export default function ResumeSurgeryModule({
       setPdfFile(null);
       return;
     }
-    if (file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf')) {
+    const isPdfMime = !file.type || file.type === 'application/pdf';
+    if (!isPdfMime || !file.name.toLowerCase().endsWith('.pdf')) {
       setFileError('Only valid PDF files (.pdf) are permitted.');
       setPdfFile(null);
+      e.target.value = '';
       return;
     }
     if (file.size > 50 * 1024) {
       setFileError('PDF exceeds the 50KB strict upload limit. Paste your resume text instead.');
       setPdfFile(null);
+      e.target.value = '';
       return;
     }
     setPdfFile(file);

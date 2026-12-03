@@ -24,24 +24,55 @@ interface ApiEnvelope<T> {
   };
 }
 
-async function postJson<T>(url: string, body: unknown): Promise<{ data: T; cached: boolean }> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
+async function parseEnvelope<T>(res: Response, fallbackError: string): Promise<ApiEnvelope<T>> {
+  const rawText = await res.text();
+  if (!rawText) {
+    if (!res.ok) {
+      throw new Error(`${fallbackError} (${res.status}).`);
+    }
+    throw new Error('Server returned an empty response payload.');
+  }
+  try {
+    return JSON.parse(rawText) as ApiEnvelope<T>;
+  } catch {
+    throw new Error(
+      res.ok
+        ? 'Received malformed JSON from server.'
+        : `${fallbackError} (${res.status}). Please retry shortly.`,
+    );
+  }
+}
 
-  const payload = (await res.json()) as ApiEnvelope<T>;
-  if (!res.ok) {
+async function postJson<T>(url: string, body: unknown): Promise<{ data: T; cached: boolean }> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    const payload = await parseEnvelope<T>(res, 'Request failed');
+    if (res.ok) {
+      return {
+        data: payload.data,
+        cached: Boolean(payload.cached),
+      };
+    }
+
+    const isTransientUnavailable =
+      res.status === 503 && payload.error?.code === 'AI_TEMPORARILY_UNAVAILABLE';
+    if (isTransientUnavailable && attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      continue;
+    }
+
     throw new Error(payload.error?.message || `Request failed with status ${res.status}.`);
   }
-  return {
-    data: payload.data,
-    cached: Boolean(payload.cached),
-  };
+
+  throw new Error('Request failed after retry.');
 }
 
 export function useCareerOS() {
@@ -57,7 +88,7 @@ export function useCareerOS() {
       'I have solved 180 DSA questions and built a Netflix UI clone, but I freeze when asked how systems actually work in production.',
   });
 
-  const [loadingModule, setLoadingModule] = useState<string | null>(null);
+  const [loadingModules, setLoadingModules] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>('');
   const [lastCacheHit, setLastCacheHit] = useState<boolean | null>(null);
@@ -73,33 +104,66 @@ export function useCareerOS() {
   const [juryEvaluationData, setJuryEvaluationData] = useState<JuryEvaluationData | null>(null);
   const [opportunitiesData, setOpportunitiesData] = useState<OpportunitiesData | null>(null);
 
+  const loadingModule = useMemo(
+    () => Object.keys(loadingModules).find((key) => loadingModules[key]) ?? null,
+    [loadingModules],
+  );
+
+  const setModuleLoading = useCallback((moduleName: string, active: boolean) => {
+    setLoadingModules((prev) => {
+      if (Boolean(prev[moduleName]) === active) {
+        return prev;
+      }
+      return { ...prev, [moduleName]: active };
+    });
+  }, []);
+
   const clearError = useCallback(() => setErrorMessage(null), []);
 
-  const runDiscover = useCallback(
-    async (input: { topic: string; currentSemester: string; targetDomain: string }) => {
-      setLoadingModule('discover');
-      setErrorMessage(null);
+  const executeDiscover = useCallback(
+    async (
+      input: { topic: string; currentSemester: string; targetDomain: string },
+      options?: { preserveExistingError?: boolean },
+    ): Promise<string | null> => {
+      setModuleLoading('discover', true);
+      if (!options?.preserveExistingError) {
+        setErrorMessage(null);
+      }
       setLiveAnnouncement('Translating college topic into production engineering use cases.');
       try {
         const res = await postJson<DiscoverData>('/api/discover', input);
         setDiscoverData(res.data);
         setLastCacheHit(res.cached);
         setLiveAnnouncement('Industry Reality Translation ready.');
+        return null;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to translate topic.';
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
+        return msg;
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('discover', false);
       }
     },
-    [],
+    [setModuleLoading],
   );
 
-  const runRoadmap = useCallback(
-    async (input: { goal: string; currentSkills: string; weeklyHours: number }) => {
-      setLoadingModule('roadmap');
-      setErrorMessage(null);
+  const runDiscover = useCallback(
+    async (input: { topic: string; currentSemester: string; targetDomain: string }) => {
+      await executeDiscover(input);
+    },
+    [executeDiscover],
+  );
+
+  const executeRoadmap = useCallback(
+    async (
+      input: { goal: string; currentSkills: string; weeklyHours: number },
+      options?: { preserveExistingError?: boolean },
+    ): Promise<string | null> => {
+      setModuleLoading('roadmap', true);
+      if (!options?.preserveExistingError) {
+        setErrorMessage(null);
+      }
       setLiveAnnouncement('Generating purpose-driven reverse roadmap.');
       try {
         const res = await postJson<RoadmapData>('/api/roadmap', input);
@@ -107,15 +171,24 @@ export function useCareerOS() {
         setCompletedMilestoneIds([]);
         setLastCacheHit(res.cached);
         setLiveAnnouncement('Reverse roadmap generated across three phases.');
+        return null;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to generate roadmap.';
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
+        return msg;
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('roadmap', false);
       }
     },
-    [],
+    [setModuleLoading],
+  );
+
+  const runRoadmap = useCallback(
+    async (input: { goal: string; currentSkills: string; weeklyHours: number }) => {
+      await executeRoadmap(input);
+    },
+    [executeRoadmap],
   );
 
   const runAgentCoach = useCallback(
@@ -126,7 +199,7 @@ export function useCareerOS() {
       question?: string;
     }) => {
       const requestId = ++coachRequestSeq.current;
-      setLoadingModule('coach');
+      setModuleLoading('coach', true);
       setErrorMessage(null);
       setLiveAnnouncement('Updating AI Career Agent guidance.');
       try {
@@ -146,11 +219,11 @@ export function useCareerOS() {
         setLiveAnnouncement(`Error: ${msg}`);
       } finally {
         if (requestId === coachRequestSeq.current) {
-          setLoadingModule(null);
+          setModuleLoading('coach', false);
         }
       }
     },
-    [],
+    [setModuleLoading],
   );
 
   const toggleMilestone = useCallback(
@@ -184,7 +257,7 @@ export function useCareerOS() {
 
   const runProjects = useCallback(
     async (input: { targetRole: string; coreStack: string; experienceLevel: string }) => {
-      setLoadingModule('projects');
+      setModuleLoading('projects', true);
       setErrorMessage(null);
       setLiveAnnouncement('Generating industry-grade non-clone project specifications.');
       try {
@@ -197,46 +270,59 @@ export function useCareerOS() {
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('projects', false);
       }
     },
-    [],
+    [setModuleLoading],
   );
 
   const runResumeSurgery = useCallback(
     async (input: { resumeText: string; targetRole: string; pdfFile: File | null }) => {
-      setLoadingModule('resume');
+      setModuleLoading('resume', true);
       setErrorMessage(null);
       setLiveAnnouncement('Running Resume Surgery redline diff analysis.');
       try {
-        let res: Response;
-        if (input.pdfFile) {
-          const formData = new FormData();
-          formData.append('targetRole', input.targetRole);
-          if (input.resumeText.trim()) {
-            formData.append('resumeText', input.resumeText.trim());
+        let payload: ApiEnvelope<ResumeSurgeryData> | null = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let res: Response;
+          if (input.pdfFile) {
+            const formData = new FormData();
+            formData.append('targetRole', input.targetRole);
+            if (input.resumeText.trim()) {
+              formData.append('resumeText', input.resumeText.trim());
+            }
+            formData.append('resumePdf', input.pdfFile);
+            res = await fetch('/api/resume-surgery', {
+              method: 'POST',
+              body: formData,
+            });
+          } else {
+            res = await fetch('/api/resume-surgery', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              body: JSON.stringify({
+                resumeText: input.resumeText,
+                targetRole: input.targetRole,
+              }),
+            });
           }
-          formData.append('resumePdf', input.pdfFile);
-          res = await fetch('/api/resume-surgery', {
-            method: 'POST',
-            body: formData,
-          });
-        } else {
-          res = await fetch('/api/resume-surgery', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
-            body: JSON.stringify({
-              resumeText: input.resumeText,
-              targetRole: input.targetRole,
-            }),
-          });
-        }
-        const payload = (await res.json()) as ApiEnvelope<ResumeSurgeryData>;
-        if (!res.ok) {
+          payload = await parseEnvelope<ResumeSurgeryData>(res, 'Resume Surgery failed');
+          if (res.ok) {
+            break;
+          }
+          const isTransientUnavailable =
+            res.status === 503 && payload.error?.code === 'AI_TEMPORARILY_UNAVAILABLE';
+          if (isTransientUnavailable && attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            continue;
+          }
           throw new Error(payload.error?.message || `Resume Surgery failed (${res.status}).`);
+        }
+        if (!payload) {
+          throw new Error('Resume Surgery failed to return a payload.');
         }
         setResumeData(payload.data);
         setLastCacheHit(Boolean(payload.cached));
@@ -246,15 +332,15 @@ export function useCareerOS() {
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('resume', false);
       }
     },
-    [],
+    [setModuleLoading],
   );
 
   const runJuryStart = useCallback(
     async (input: { projectTitle: string; projectDescription: string; claimedStack: string }) => {
-      setLoadingModule('jury-start');
+      setModuleLoading('jury-start', true);
       setErrorMessage(null);
       setJuryEvaluationData(null);
       setLiveAnnouncement('Convening Hiring Jury panel and inspecting your 20% original work.');
@@ -268,10 +354,10 @@ export function useCareerOS() {
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('jury-start', false);
       }
     },
-    [],
+    [setModuleLoading],
   );
 
   const runJuryEvaluate = useCallback(
@@ -280,7 +366,7 @@ export function useCareerOS() {
       projectDescription: string;
       qaPairs: Array<{ panelist: string; question: string; answer: string }>;
     }) => {
-      setLoadingModule('jury-evaluate');
+      setModuleLoading('jury-evaluate', true);
       setErrorMessage(null);
       setLiveAnnouncement('Scoring Hiring Jury defense across depth, trade-offs, and hireability.');
       try {
@@ -293,10 +379,10 @@ export function useCareerOS() {
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('jury-evaluate', false);
       }
     },
-    [],
+    [setModuleLoading],
   );
 
   const runOpportunities = useCallback(
@@ -306,7 +392,7 @@ export function useCareerOS() {
       primaryStack: string;
       completedModulesCount: number;
     }) => {
-      setLoadingModule('opportunities');
+      setModuleLoading('opportunities', true);
       setErrorMessage(null);
       setLiveAnnouncement('Calculating readiness-gated hackathons, open source, and roles.');
       try {
@@ -319,10 +405,10 @@ export function useCareerOS() {
         setErrorMessage(msg);
         setLiveAnnouncement(`Error: ${msg}`);
       } finally {
-        setLoadingModule(null);
+        setModuleLoading('opportunities', false);
       }
     },
-    [],
+    [setModuleLoading],
   );
 
   const launchCareerClarity = useCallback(
@@ -330,20 +416,34 @@ export function useCareerOS() {
       setProfile(submittedProfile);
       setHasOnboarded(true);
       setActiveTab('overview');
-      await Promise.all([
-        runDiscover({
-          topic: submittedProfile.collegeTopic,
-          currentSemester: submittedProfile.currentSemester,
-          targetDomain: submittedProfile.targetRole,
-        }),
-        runRoadmap({
-          goal: submittedProfile.targetRole,
-          currentSkills: submittedProfile.coreStack,
-          weeklyHours: submittedProfile.weeklyHours,
-        }),
-      ]);
+      setErrorMessage(null);
+      setModuleLoading('discover', true);
+      setModuleLoading('roadmap', true);
+      try {
+        const discoverError = await executeDiscover(
+          {
+            topic: submittedProfile.collegeTopic,
+            currentSemester: submittedProfile.currentSemester,
+            targetDomain: submittedProfile.targetRole,
+          },
+          { preserveExistingError: true },
+        );
+        const roadmapError = await executeRoadmap(
+          {
+            goal: submittedProfile.targetRole,
+            currentSkills: submittedProfile.coreStack,
+            weeklyHours: submittedProfile.weeklyHours,
+          },
+          { preserveExistingError: true },
+        );
+        const combinedError = discoverError || roadmapError;
+        setErrorMessage(combinedError);
+      } finally {
+        setModuleLoading('discover', false);
+        setModuleLoading('roadmap', false);
+      }
     },
-    [runDiscover, runRoadmap],
+    [executeDiscover, executeRoadmap, setModuleLoading],
   );
 
   const resetToConfusion = useCallback(() => {
@@ -475,6 +575,7 @@ export function useCareerOS() {
     profile,
     setProfile,
     loadingModule,
+    loadingModules,
     errorMessage,
     clearError,
     liveAnnouncement,

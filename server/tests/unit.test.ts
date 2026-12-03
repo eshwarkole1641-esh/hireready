@@ -7,6 +7,7 @@ import {
   sanitizeText,
 } from '../src/schemas/careerSchemas';
 import { CacheService } from '../src/services/cacheService';
+import { GeminiService } from '../src/services/geminiService';
 import { validateAndExtractPdf } from '../src/services/pdfService';
 import { calculateIndustryReadiness } from '../src/services/readinessService';
 
@@ -148,5 +149,29 @@ describe('Industry Readiness Score Calculation', () => {
     expect(ready.score).toBe(95);
     expect(ready.tier).toBe('Production-Ready');
     expect(ready.unlockedGates).toContain('Product & Systems Full-Time Roles');
+  });
+});
+
+describe('GeminiService Configuration Guards', () => {
+  it('overrides retired gemini-2.5-flash model names and surfaces AI_KEY_MISSING when unconfigured', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const service = new GeminiService('gemini-2.5-flash');
+      await expect(
+        service.translateIndustryReality({
+          topic: 'SQL Joins',
+          currentSemester: '6th Sem',
+          targetDomain: 'Backend',
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 503,
+        code: 'AI_KEY_MISSING',
+      });
+    } finally {
+      if (prevKey !== undefined) {
+        process.env.GEMINI_API_KEY = prevKey;
+      }
+    }
   });
 });

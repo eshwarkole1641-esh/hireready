@@ -2,9 +2,9 @@ import rateLimit from 'express-rate-limit';
 
 /**
  * Creates a rate-limiter middleware for `/api/*` routes to prevent Gemini API abuse.
- * @param maxRequests Maximum requests allowed per 15-minute window per IP (default: 30).
+ * @param maxRequests Maximum requests allowed per 15-minute window per IP (default: 60).
  */
-export function createApiRateLimiter(maxRequests = 30) {
+export function createApiRateLimiter(maxRequests = 60) {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
     max: maxRequests,

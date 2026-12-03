@@ -338,16 +338,24 @@ describe('CareerOS API Integration Tests', () => {
     expect(r3.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
   });
 
-  it('rejects untrusted cross-origin requests with 403 CORS_FORBIDDEN', async () => {
+  it('allows same-origin Cloud Run requests and rejects untrusted cross-origin requests', async () => {
     const aiService = createMockAiService();
     const app = createApp({ aiService, cacheService: new CacheService(300), rateLimitMax: 50 });
 
-    const res = await request(app)
+    const sameOriginRes = await request(app)
       .post('/api/discover')
+      .set('Host', 'careeros-prod.a.run.app')
+      .set('Origin', 'https://careeros-prod.a.run.app')
+      .send({ topic: 'SQL Joins' });
+    expect(sameOriginRes.status).toBe(200);
+
+    const crossOriginRes = await request(app)
+      .post('/api/discover')
+      .set('Host', 'careeros-prod.a.run.app')
       .set('Origin', 'https://untrusted-app.run.app')
       .send({ topic: 'SQL Joins' });
 
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('CORS_FORBIDDEN');
+    expect(crossOriginRes.status).toBe(403);
+    expect(crossOriginRes.body.error.code).toBe('CORS_FORBIDDEN');
   });
 });

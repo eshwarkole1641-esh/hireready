@@ -25,7 +25,7 @@ CareerOS solves the **Blind Grind & AI Dependency Trap** in Indian engineering c
 +-----------------------------+                    +--------------------------+
 | SHA-256 NodeCache           |                    | GeminiService            |
 | Key: sha256(route+payload)  |                    | @google/genai            |
-| TTL: 3600s                  |                    | model: gemini-2.5-flash  |
+| TTL: 3600s                  |                    | model: gemini-4-hydrogen |
 +-----------------------------+                    | Strict responseSchema    |
                                                    +--------------------------+
 ```
@@ -72,14 +72,23 @@ npm run build
 npm start
 ```
 
-## Docker / Cloud Run Deployment
+## Docker / Google Cloud Run Deployment
 
 ```bash
+# Deploy directly from source to Google Cloud Run
+gcloud run deploy careeros \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --port 8080 \
+  --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
+
+# Or test the multi-stage container locally
 docker build -t careeros .
 docker run -p 8080:8080 -e GEMINI_API_KEY="your_key" careeros
 ```
 
-The multi-stage `Dockerfile` uses `node:22-alpine`, strips dev dependencies via `npm ci --omit=dev`, enables gzip compression, runs as non-root `appuser`, and listens on `process.env.PORT || 8080`.
+The multi-stage `Dockerfile` uses `node:22-alpine`, strips dev dependencies (`--omit=dev`), enables gzip compression, handles `SIGTERM`/`SIGINT` graceful shutdown, runs as non-root `appuser`, and listens on `process.env.PORT || 8080`.
 
 ## API Documentation
 

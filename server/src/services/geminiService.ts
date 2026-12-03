@@ -1,4 +1,4 @@
-import { GoogleGenAI, Schema, Type } from '@google/genai';
+import { GoogleGenAI, Schema, ThinkingLevel, Type } from '@google/genai';
 import { AppError } from '../middleware/errorMiddleware';
 import type {
   AgentCoachInput,
@@ -423,14 +423,25 @@ const OPPORTUNITIES_SCHEMA: Schema = {
   required: ['readinessInterpretation', 'hackathonTracks', 'openSourceTargets', 'targetRoles'],
 };
 
+const RETIRED_MODELS = new Set([
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+  'gemini-pro',
+  'gemini-2.0-flash',
+  'gemini-2.0-pro',
+  'gemini-2.0-flash-thinking',
+  'gemini-2.5-flash',
+]);
+
 /**
- * Server-side Google GenAI service enforcing structured JSON schemas with gemini-2.5-flash.
+ * Server-side Google GenAI service enforcing structured JSON schemas with gemini-4-hydrogen.
  */
 export class GeminiService implements AiExecutionService {
   private readonly modelName: string;
 
-  constructor(modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash') {
-    this.modelName = modelName;
+  constructor(modelName?: string) {
+    const candidate = (modelName || process.env.GEMINI_MODEL || '').trim();
+    this.modelName = candidate && !RETIRED_MODELS.has(candidate) ? candidate : 'gemini-4-hydrogen';
   }
 
   private getClient(): GoogleGenAI {
@@ -452,59 +463,119 @@ export class GeminiService implements AiExecutionService {
     });
   }
 
+  private async invokeModel<T>(
+    ai: GoogleGenAI,
+    model: string,
+    systemInstruction: string,
+    contents: string | { parts: Array<Record<string, unknown>> },
+    responseSchema: Schema,
+  ): Promise<T> {
+    const config: Record<string, unknown> = {
+      systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema,
+    };
+    if (model === 'gemini-4-hydrogen' || model === 'gemini-4-neon') {
+      config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+    }
+    const response = await ai.models.generateContent({
+      model,
+      contents,
+      config,
+    });
+    const rawText = response.text?.trim();
+    if (!rawText) {
+      throw new AppError(502, 'AI_EMPTY_RESPONSE', 'Gemini returned an empty response payload.');
+    }
+    return JSON.parse(rawText) as T;
+  }
+
   private async generateJson<T>(
     systemInstruction: string,
     contents: string | { parts: Array<Record<string, unknown>> },
     responseSchema: Schema,
   ): Promise<T> {
     const ai = this.getClient();
-    try {
-      const response = await ai.models.generateContent({
-        model: this.modelName,
-        contents,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema,
-        },
-      });
-      const rawText = response.text?.trim();
-      if (!rawText) {
-        throw new AppError(502, 'AI_EMPTY_RESPONSE', 'Gemini returned an empty response payload.');
+    const candidateModels =
+      this.modelName === 'gemini-4-hydrogen'
+        ? ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']
+        : [this.modelName];
+
+    let activeModels = [...candidateModels];
+    let lastError: unknown;
+
+    for (let pass = 0; pass < 3 && activeModels.length > 0; pass++) {
+      if (pass > 0) {
+        const backoffMs = 900 * pass + Math.floor(Math.random() * 400);
+        await new Promise((resolve) => setTimeout(resolve, backoffMs));
       }
-      return JSON.parse(rawText) as T;
-    } catch (error) {
-      if (error instanceof AppError) {
-        throw error;
+
+      const nextPassModels: string[] = [];
+      for (const model of activeModels) {
+        try {
+          return await this.invokeModel<T>(ai, model, systemInstruction, contents, responseSchema);
+        } catch (error) {
+          if (error instanceof AppError) {
+            throw error;
+          }
+          lastError = error;
+          const msg = error instanceof Error ? error.message : String(error);
+          if (/401|403|PERMISSION_DENIED|API_KEY_INVALID/i.test(msg)) {
+            throw new AppError(
+              503,
+              'AI_AUTH_ERROR',
+              'Gemini API authentication failed. Verify GEMINI_API_KEY in Settings > Secrets.',
+            );
+          }
+          const isModelNotFound = /404|NOT_FOUND/i.test(msg);
+          const isTransient =
+            /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|ECONNRESET|ETIMEDOUT|high demand/i.test(msg);
+          if (!isModelNotFound && isTransient) {
+            nextPassModels.push(model);
+          }
+        }
       }
-      const rawMessage = error instanceof Error ? error.message : '';
-      if (/401|403|PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMessage)) {
-        throw new AppError(
-          503,
-          'AI_AUTH_ERROR',
-          'Gemini API authentication failed. Verify GEMINI_API_KEY in Settings > Secrets.',
-        );
-      }
-      if (/429|RESOURCE_EXHAUSTED/i.test(rawMessage)) {
-        throw new AppError(
-          429,
-          'AI_QUOTA_EXCEEDED',
-          'Gemini API quota temporarily exceeded. Please wait a moment and try again.',
-        );
-      }
-      if (/404|NOT_FOUND/i.test(rawMessage)) {
-        throw new AppError(
-          502,
-          'AI_MODEL_NOT_FOUND',
-          'Configured Gemini model is unavailable. Check GEMINI_MODEL configuration.',
-        );
-      }
+      activeModels = nextPassModels;
+    }
+
+    const rawMessage = lastError instanceof Error ? lastError.message : String(lastError);
+    console.error('[GeminiService] Upstream error', {
+      model: this.modelName,
+      message: rawMessage.slice(0, 500),
+    });
+    if (/401|403|PERMISSION_DENIED|API_KEY_INVALID/i.test(rawMessage)) {
       throw new AppError(
-        502,
-        'AI_UPSTREAM_ERROR',
-        'AI synthesis service temporarily failed. Please retry shortly.',
+        503,
+        'AI_AUTH_ERROR',
+        'Gemini API authentication failed. Verify GEMINI_API_KEY in Settings > Secrets.',
       );
     }
+    if (/429|RESOURCE_EXHAUSTED/i.test(rawMessage)) {
+      throw new AppError(
+        429,
+        'AI_QUOTA_EXCEEDED',
+        'Gemini API quota temporarily exceeded. Please wait a moment and try again.',
+      );
+    }
+    if (/503|UNAVAILABLE|high demand/i.test(rawMessage)) {
+      throw new AppError(
+        503,
+        'AI_TEMPORARILY_UNAVAILABLE',
+        'Gemini AI is experiencing temporary high demand. Please retry in a few seconds.',
+      );
+    }
+    if (/404|NOT_FOUND/i.test(rawMessage)) {
+      throw new AppError(
+        502,
+        'AI_MODEL_NOT_FOUND',
+        'Configured Gemini model is unavailable. Check GEMINI_MODEL configuration.',
+      );
+    }
+    throw new AppError(
+      502,
+      'AI_UPSTREAM_ERROR',
+      'AI synthesis service temporarily failed. Please retry shortly.',
+    );
   }
 
   /** Translates a college topic into real-world production use cases and 3 career paths. */
@@ -624,11 +695,15 @@ export class GeminiService implements AiExecutionService {
       'Generate exactly 5 tough questions (id q1..q5) probing: (1) 20% core custom logic, (2) 10k concurrent users bottleneck, (3) database indexing/transaction trade-offs, (4) threat model/auth/validation failure mode, and (5) failure recovery / observability.',
     ].join('\n\n');
 
-    return this.generateJson<JuryStartResponse>(
+    const result = await this.generateJson<JuryStartResponse>(
       'You are a strict Industry Hiring Jury testing whether an engineering candidate actually understands the system they claim to have built.',
       prompt,
       JURY_START_SCHEMA,
     );
+    return {
+      ...result,
+      questions: Array.isArray(result.questions) ? result.questions.slice(0, 5) : [],
+    };
   }
 
   /** Scores candidate defenses across Depth, Trade-off Reasoning, and Hireability. */

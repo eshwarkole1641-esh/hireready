@@ -157,6 +157,16 @@ export function RoadmapCoachModule({
         />
       )}
 
+      {!isLoadingRoadmap && !roadmapData && (
+        <div className="rounded-xl border border-slate-800 bg-[#121824] p-8 text-center space-y-3">
+          <p className="text-sm text-slate-300">
+            Generate a purpose-driven reverse roadmap above to map foundations, production skills,
+            and proof-of-work milestones for{' '}
+            <span className="font-semibold text-slate-100">{goal}</span>.
+          </p>
+        </div>
+      )}
+
       {!isLoadingRoadmap && roadmapData && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           <div className="lg:col-span-8 space-y-6">
@@ -167,11 +177,17 @@ export function RoadmapCoachModule({
               </p>
             </div>
 
-            {PHASES.map((phase) => {
+            {PHASES.map((phase, phaseIdx) => {
               const phasePrefix = phase.split(' ')[0].toLowerCase();
-              const items = roadmapData.milestones.filter(
-                (m) => m.phase === phase || m.phase.toLowerCase().startsWith(phasePrefix),
-              );
+              const matchedPrefixes = PHASES.map((p) => p.split(' ')[0].toLowerCase());
+              const items = roadmapData.milestones.filter((m) => {
+                const lower = m.phase.toLowerCase();
+                if (m.phase === phase || lower.includes(phasePrefix)) {
+                  return true;
+                }
+                const matchesAny = matchedPrefixes.some((p) => lower.includes(p));
+                return !matchesAny && phaseIdx === PHASES.length - 1;
+              });
               return (
                 <div
                   key={phase}

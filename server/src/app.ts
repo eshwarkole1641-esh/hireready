@@ -64,25 +64,34 @@ export function createApp(options: CreateAppOptions = {}): Express {
     ...envOrigins,
   ]);
 
-  app.use(
+  app.use((req, res, next) => {
+    const requestHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
     cors({
       origin: (origin, callback) => {
         if (!origin || allowedOrigins.has(origin)) {
           return callback(null, true);
+        }
+        try {
+          const originHost = new URL(origin).host;
+          if (requestHost && originHost === requestHost) {
+            return callback(null, true);
+          }
+        } catch {
+          // Invalid Origin header falls through to 403 rejection
         }
         return callback(new AppError(403, 'CORS_FORBIDDEN', 'Origin not allowed by CORS policy.'));
       },
       methods: ['GET', 'POST', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Accept'],
       maxAge: 600,
-    }),
-  );
+    })(req, res, next);
+  });
 
   app.use(compression());
   app.use('/api', payloadSizeGuard);
   app.use(express.json({ limit: '50kb' }));
   app.use(express.urlencoded({ extended: false, limit: '50kb' }));
-  app.use('/api', createApiRateLimiter(options.rateLimitMax ?? 30));
+  app.use('/api', createApiRateLimiter(options.rateLimitMax ?? 60));
 
   const aiService = options.aiService ?? new GeminiService();
   const cacheService = options.cacheService ?? new CacheService();
