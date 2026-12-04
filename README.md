@@ -105,3 +105,8 @@ All `/api/*` endpoints enforce `50KB` payload caps, Zod schema validation, HTML/
 | `/api/jury/start`     | `POST` | `{ projectTitle, projectDescription, claimedStack }`                                   | `{ data: JuryStartResponse, cached, cacheKey }`      |
 | `/api/jury/evaluate`  | `POST` | `{ projectTitle, projectDescription, qaPairs[] }`                                      | `{ data: JuryEvaluationResponse, cached, cacheKey }` |
 | `/api/opportunities`  | `POST` | `{ readinessScore, targetRole, primaryStack, completedModulesCount }`                  | `{ data: OpportunitiesResponse, cached, cacheKey }`  |
+
+## Live Application
+
+- **Live Shared URL:** [https://ais-pre-6ft4nwijk5dfobyxspglai-1027628567359.asia-east1.run.app](https://ais-pre-6ft4nwijk5dfobyxspglai-1027628567359.asia-east1.run.app)
+- **Development Preview URL:** [https://ais-dev-6ft4nwijk5dfobyxspglai-1027628567359.asia-east1.run.app](https://ais-dev-6ft4nwijk5dfobyxspglai-1027628567359.asia-east1.run.app)
