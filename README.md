@@ -109,4 +109,3 @@ All `/api/*` endpoints enforce `50KB` payload caps, Zod schema validation, HTML/
 ## Live Application
 
 - **Live Shared URL:** https://hireready-os.ai.studio/
-- **Development Preview URL:** [https://ais-dev-6ft4nwijk5dfobyxspglai-1027628567359.asia-east1.run.app](https://ais-dev-6ft4nwijk5dfobyxspglai-1027628567359.asia-east1.run.app)
