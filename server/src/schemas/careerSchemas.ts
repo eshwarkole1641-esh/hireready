@@ -114,6 +114,47 @@ export const opportunitiesSchema = z.object({
   completedModulesCount: z.coerce.number().int().min(0).max(8).default(0),
 });
 
+/** Code Proof Lab: GitHub Repository & Code Quality Audit request schema. */
+export const codeAuditSchema = z
+  .object({
+    repoUrl: z
+      .string()
+      .optional()
+      .transform((val) => (val ? val.trim() : '')),
+    codeOrReadme: z
+      .string()
+      .optional()
+      .transform((val) => (val ? sanitizeText(val) : ''))
+      .refine((val) => val.length <= 18000, {
+        message: 'Code or README excerpt must not exceed 18,000 characters.',
+      }),
+    targetRole: cleanRequiredString(2, 200, 'Target role'),
+    claimedStack: cleanOptionalString(400, 'TypeScript, Node.js'),
+  })
+  .refine(
+    (data) => Boolean(data.repoUrl || (data.codeOrReadme && data.codeOrReadme.length >= 20)),
+    {
+      message:
+        'Provide either a public GitHub repository URL or at least 20 characters of code/README.',
+    },
+  );
+
+/** Outreach Studio: Referral DM, Cold Email & Rejection Recovery request schema. */
+export const outreachSchema = z.object({
+  mode: z.enum(['referralDm', 'coldEmail', 'rejectionRecovery']),
+  targetRole: cleanRequiredString(2, 200, 'Target role'),
+  targetCompany: cleanRequiredString(2, 160, 'Target company or team'),
+  companyTier: z.enum(['Startup', 'Product MNC', 'High-Growth Scaleup']).default('Product MNC'),
+  proofHighlight: cleanRequiredString(10, 3000, 'Verified project or proof highlight'),
+  rejectionContext: z
+    .string()
+    .optional()
+    .transform((val) => (val ? sanitizeText(val) : ''))
+    .refine((val) => val.length <= 3000, {
+      message: 'Rejection context must not exceed 3,000 characters.',
+    }),
+});
+
 export type DiscoverInput = z.infer<typeof discoverSchema>;
 export type RoadmapInput = z.infer<typeof roadmapSchema>;
 export type AgentCoachInput = z.infer<typeof agentCoachSchema>;
@@ -122,3 +163,5 @@ export type ResumeSurgeryInput = z.infer<typeof resumeSurgerySchema>;
 export type JuryStartInput = z.infer<typeof juryStartSchema>;
 export type JuryEvaluateInput = z.infer<typeof juryEvaluateSchema>;
 export type OpportunitiesInput = z.infer<typeof opportunitiesSchema>;
+export type CodeAuditInput = z.infer<typeof codeAuditSchema>;
+export type OutreachInput = z.infer<typeof outreachSchema>;

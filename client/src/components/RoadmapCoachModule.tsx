@@ -83,12 +83,12 @@ export function RoadmapCoachModule({
 
   return (
     <section aria-labelledby="roadmap-heading" className="space-y-6">
-      <div className="rounded-2xl border border-slate-800 bg-[#121824] p-6">
-        <p className="text-xs font-medium text-sky-400">
-          Modules 02 & 03 · Roadmap & Learn/Upskill
+      <div className="rounded-2xl border border-violet-500/35 bg-[#111827] p-6">
+        <p className="text-xs font-medium text-violet-300">
+          Modules 02 &amp; 03 · Roadmap &amp; Learn/Upskill
         </p>
-        <h2 id="roadmap-heading" className="mt-1 text-2xl font-bold text-slate-50">
-          Purpose-Driven Reverse Roadmap & AI Career Agent
+        <h2 id="roadmap-heading" className="mt-1 text-2xl font-bold text-white">
+          Purpose-Driven Reverse Roadmap &amp; AI Career Agent
         </h2>
         <p className="mt-1 text-sm text-slate-300">
           Check off milestones as you verify them—your Career Agent sidebar adapts its tactical
@@ -106,7 +106,7 @@ export function RoadmapCoachModule({
               required
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             />
           </div>
 
@@ -120,7 +120,7 @@ export function RoadmapCoachModule({
               required
               value={currentSkills}
               onChange={(e) => setCurrentSkills(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             />
           </div>
 
@@ -136,13 +136,13 @@ export function RoadmapCoachModule({
                 max={80}
                 value={weeklyHours}
                 onChange={(e) => setWeeklyHours(Number(e.target.value) || 10)}
-                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3 py-2.5 text-sm font-mono tabular-nums text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3 py-2.5 text-sm font-mono tabular-nums text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               />
             </div>
             <button
               type="submit"
               disabled={isLoadingRoadmap}
-              className="flex-1 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="flex-1 min-h-[42px] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-violet-500 hover:to-indigo-500 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             >
               {isLoadingRoadmap ? 'Building...' : 'Rebuild Roadmap'}
             </button>
@@ -158,20 +158,26 @@ export function RoadmapCoachModule({
       )}
 
       {!isLoadingRoadmap && !roadmapData && (
-        <div className="rounded-xl border border-slate-800 bg-[#121824] p-8 text-center space-y-3">
+        <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-8 text-center space-y-4">
           <p className="text-sm text-slate-300">
-            Generate a purpose-driven reverse roadmap above to map foundations, production skills,
-            and proof-of-work milestones for{' '}
-            <span className="font-semibold text-slate-100">{goal}</span>.
+            Generate a purpose-driven reverse roadmap to map foundations, production skills, and
+            proof-of-work milestones for <span className="font-semibold text-white">{goal}</span>.
           </p>
+          <button
+            type="button"
+            onClick={() => void onGenerateRoadmap({ goal, currentSkills, weeklyHours })}
+            className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:from-violet-500 hover:to-indigo-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          >
+            Generate Reverse Roadmap
+          </button>
         </div>
       )}
 
       {!isLoadingRoadmap && roadmapData && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <div className="rounded-xl border border-slate-800 bg-[#121824] p-5">
-              <p className="text-sm font-semibold text-slate-100">{roadmapData.goalSummary}</p>
+            <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-5">
+              <p className="text-sm font-semibold text-white">{roadmapData.goalSummary}</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">
                 {roadmapData.reverseStrategy}
               </p>
@@ -191,11 +197,11 @@ export function RoadmapCoachModule({
               return (
                 <div
                   key={phase}
-                  className="rounded-xl border border-slate-800 bg-[#121824] p-5 space-y-4"
+                  className="rounded-xl border border-slate-800/90 bg-[#111827] p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h3 className="text-base font-semibold text-slate-50">{phase}</h3>
-                    <span className="text-xs font-mono tabular-nums text-slate-400">
+                    <h3 className="text-base font-semibold text-white">{phase}</h3>
+                    <span className="text-xs font-mono tabular-nums text-emerald-300">
                       {items.filter((i) => completedMilestoneIds.includes(i.id)).length}/
                       {items.length} complete
                     </span>
@@ -209,8 +215,8 @@ export function RoadmapCoachModule({
                           key={milestone.id}
                           className={`rounded-lg border p-4 transition-colors ${
                             checked
-                              ? 'border-emerald-500/40 bg-emerald-500/5'
-                              : 'border-slate-800 bg-[#0B0F17]'
+                              ? 'border-emerald-400/45 bg-emerald-500/10'
+                              : 'border-slate-800 bg-[#090D16]'
                           }`}
                         >
                           <div className="flex items-start gap-3">
@@ -222,7 +228,7 @@ export function RoadmapCoachModule({
                                 checked ? 'incomplete' : 'complete'
                               }`}
                               onClick={() => onToggleMilestone(milestone.id)}
-                              className="mt-0.5 rounded text-sky-400 hover:text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                              className="mt-0.5 rounded text-cyan-400 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                             >
                               {checked ? (
                                 <CheckSquare
@@ -238,17 +244,17 @@ export function RoadmapCoachModule({
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h4
                                   className={`text-sm font-semibold ${
-                                    checked ? 'text-emerald-200 line-through' : 'text-slate-100'
+                                    checked ? 'text-emerald-200 line-through' : 'text-white'
                                   }`}
                                 >
                                   {milestone.title}
                                 </h4>
-                                <span className="text-xs font-mono tabular-nums text-slate-400">
+                                <span className="text-xs font-mono tabular-nums text-amber-300">
                                   {milestone.estimatedHours}h est.
                                 </span>
                               </div>
                               <p className="text-xs text-slate-300">{milestone.whyItMatters}</p>
-                              <p className="text-xs text-sky-300">
+                              <p className="text-xs text-cyan-300">
                                 Evidence: {milestone.actionableDeliverable}
                               </p>
                             </div>
@@ -264,12 +270,12 @@ export function RoadmapCoachModule({
 
           <aside
             aria-label="Context-Aware AI Career Agent"
-            className="lg:col-span-4 rounded-2xl border border-slate-800 bg-[#121824] p-6 space-y-5 lg:sticky lg:top-6"
+            className="lg:col-span-4 rounded-2xl border border-violet-500/35 bg-[#111827] p-6 space-y-5 lg:sticky lg:top-6"
           >
             <div className="flex items-center gap-2.5 border-b border-slate-800 pb-4">
-              <Bot className="h-5 w-5 text-sky-400 shrink-0" aria-hidden="true" />
+              <Bot className="h-5 w-5 text-cyan-400 shrink-0" aria-hidden="true" />
               <div>
-                <h3 className="text-base font-semibold text-slate-50">AI Career Agent</h3>
+                <h3 className="text-base font-semibold text-white">AI Career Agent</h3>
                 <p className="text-xs text-slate-400">
                   Syncs with {completedMilestoneIds.length}/{roadmapData.milestones.length}{' '}
                   completed milestones
@@ -278,7 +284,7 @@ export function RoadmapCoachModule({
             </div>
 
             {isLoadingCoach ? (
-              <p className="text-xs text-sky-300" role="status" aria-live="polite">
+              <p className="text-xs text-cyan-300" role="status" aria-live="polite">
                 Recalibrating tactical advice for your milestone progress...
               </p>
             ) : coachData ? (
@@ -301,8 +307,8 @@ export function RoadmapCoachModule({
                   </ul>
                 </div>
 
-                <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3">
-                  <p className="text-xs font-semibold text-sky-300">Next 45-Minute Micro-Task</p>
+                <div className="rounded-lg border border-cyan-500/35 bg-cyan-400/10 p-3">
+                  <p className="text-xs font-semibold text-cyan-300">Next 45-Minute Micro-Task</p>
                   <p className="mt-1 text-xs text-slate-200">{coachData.recommendedMicroTask}</p>
                 </div>
               </div>
@@ -322,12 +328,12 @@ export function RoadmapCoachModule({
                 rows={2}
                 value={coachQuestion}
                 onChange={(e) => setCoachQuestion(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3 py-2 text-xs text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                className="w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3 py-2 text-xs text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               />
               <button
                 type="submit"
                 disabled={isLoadingCoach}
-                className="w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-4 py-2 text-xs font-semibold text-slate-100 hover:border-sky-400 disabled:opacity-60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                className="w-full rounded-lg border border-cyan-400/45 bg-[#090D16] px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 disabled:opacity-60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 {isLoadingCoach ? 'Updating Guidance...' : 'Get Tactical Coaching'}
               </button>

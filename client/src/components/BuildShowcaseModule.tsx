@@ -37,9 +37,9 @@ export function BuildShowcaseModule({
 
   return (
     <section aria-labelledby="projects-heading" className="space-y-6">
-      <div className="rounded-2xl border border-slate-800 bg-[#121824] p-6">
-        <p className="text-xs font-medium text-sky-400">Module 04 · Build & Showcase</p>
-        <h2 id="projects-heading" className="mt-1 text-2xl font-bold text-slate-50">
+      <div className="rounded-2xl border border-amber-500/35 bg-[#111827] p-6">
+        <p className="text-xs font-medium text-amber-300">Module 04 · Build &amp; Showcase</p>
+        <h2 id="projects-heading" className="mt-1 text-2xl font-bold text-white">
           Anti-Tutorial Project Generator
         </h2>
         <p className="mt-1 text-sm text-slate-300">
@@ -58,7 +58,7 @@ export function BuildShowcaseModule({
               required
               value={targetRole}
               onChange={(e) => setTargetRole(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             />
           </div>
 
@@ -72,7 +72,7 @@ export function BuildShowcaseModule({
               required
               value={coreStack}
               onChange={(e) => setCoreStack(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             />
           </div>
 
@@ -80,7 +80,7 @@ export function BuildShowcaseModule({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="w-full min-h-[42px] rounded-lg bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:from-amber-300 hover:to-orange-300 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               {isLoading ? 'Designing Specs...' : 'Generate Non-Clone Specs'}
             </button>
@@ -96,7 +96,7 @@ export function BuildShowcaseModule({
       )}
 
       {!isLoading && !data && (
-        <div className="rounded-xl border border-slate-800 bg-[#121824] p-8 text-center space-y-3">
+        <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-8 text-center space-y-3">
           <p className="text-sm text-slate-300">
             Generate 3 production-constrained capstone briefs tailored to your stack.
           </p>
@@ -108,7 +108,7 @@ export function BuildShowcaseModule({
 
       {!isLoading && data && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-rose-500/30 bg-[#121824] p-4 flex flex-wrap items-center gap-3">
+          <div className="rounded-xl border border-rose-500/35 bg-[#111827] p-4 flex flex-wrap items-center gap-3">
             <Ban className="h-4 w-4 text-rose-400 shrink-0" aria-hidden="true" />
             <span className="text-xs font-semibold text-rose-300">Explicitly Banned Clones:</span>
             <span className="text-xs text-slate-300">{data.bannedClones.join(' · ')}</span>
@@ -120,14 +120,14 @@ export function BuildShowcaseModule({
               return (
                 <article
                   key={idx}
-                  className="rounded-2xl border border-slate-800 bg-[#121824] p-6 flex flex-col justify-between space-y-5"
+                  className="rounded-2xl border border-slate-800/90 bg-[#111827] p-6 flex flex-col justify-between space-y-5"
                 >
                   <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-xs font-mono text-sky-400">
+                    <div className="flex items-center gap-2 text-xs font-mono text-amber-300">
                       <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Problem Spec 0{idx + 1}</span>
                     </div>
-                    <h3 className="text-lg font-semibold text-slate-50">{proj.title}</h3>
+                    <h3 className="text-lg font-semibold text-white">{proj.title}</h3>
                     <p className="text-xs leading-relaxed text-slate-300">
                       {proj.problemStatement}
                     </p>
@@ -150,9 +150,9 @@ export function BuildShowcaseModule({
                       {proj.architecturalTradeoffs.map((t, i) => (
                         <div
                           key={i}
-                          className="rounded-lg border border-slate-800 bg-[#0B0F17] p-3"
+                          className="rounded-lg border border-slate-800 bg-[#090D16] p-3"
                         >
-                          <p className="text-xs font-medium text-slate-100">{t.decision}</p>
+                          <p className="text-xs font-medium text-white">{t.decision}</p>
                           <p className="mt-1 text-xs text-slate-400">
                             {t.optionA} vs. {t.optionB}
                           </p>
@@ -163,7 +163,7 @@ export function BuildShowcaseModule({
                       ))}
                     </div>
 
-                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                    <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3">
                       <p className="text-xs font-semibold text-amber-300">
                         The 20% Originality Hook
                       </p>
@@ -178,7 +178,7 @@ export function BuildShowcaseModule({
                       type="button"
                       aria-expanded={isExpanded}
                       onClick={() => setExpandedRubricIdx(isExpanded ? null : idx)}
-                      className="flex w-full items-center justify-between text-xs font-semibold text-slate-200 hover:text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
+                      className="flex w-full items-center justify-between text-xs font-semibold text-slate-200 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
                     >
                       <span>Hireability Rubric ({proj.hireabilityRubric.length} criteria)</span>
                       {isExpanded ? (
@@ -205,7 +205,7 @@ export function BuildShowcaseModule({
                           stack: coreStack,
                         })
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-4 py-2 text-xs font-semibold text-sky-300 hover:border-sky-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      className="w-full rounded-lg border border-cyan-400/45 bg-[#090D16] px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                     >
                       Defend This Spec in Hiring Jury
                     </button>

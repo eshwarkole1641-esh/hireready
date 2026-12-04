@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Lock, Search, Unlock } from 'lucide-react';
 import { useDebounce } from '../hooks/useDebounce';
-import type { OpportunitiesData, ReadinessSnapshot, StudentProfile } from '../types/career';
+import type {
+  OpportunitiesData,
+  OutreachData,
+  ReadinessSnapshot,
+  StudentProfile,
+} from '../types/career';
+import { OffCampusBypassCard } from './OffCampusBypassCard';
 import { SkeletonLoader } from './SkeletonLoader';
 
 interface OpportunitiesModuleProps {
@@ -9,8 +15,17 @@ interface OpportunitiesModuleProps {
   readiness: ReadinessSnapshot;
   completedModulesCount: number;
   data: OpportunitiesData | null;
+  bypassData: OutreachData | null;
   isLoading: boolean;
+  isBypassLoading: boolean;
   onRefresh: () => Promise<void>;
+  onPersonalizeBypass: (input: {
+    targetStartup: string;
+    targetRole: string;
+    proofHighlight: string;
+    cgpaConstraint: string;
+  }) => Promise<void>;
+  onOpenOutreach: () => void;
 }
 
 export function OpportunitiesModule({
@@ -18,8 +33,12 @@ export function OpportunitiesModule({
   readiness,
   completedModulesCount,
   data,
+  bypassData,
   isLoading,
+  isBypassLoading,
   onRefresh,
+  onPersonalizeBypass,
+  onOpenOutreach,
 }: OpportunitiesModuleProps) {
   const [filterQuery, setFilterQuery] = useState('');
   const debouncedQuery = useDebounce(filterQuery, 200).trim().toLowerCase();
@@ -59,12 +78,12 @@ export function OpportunitiesModule({
 
   return (
     <section aria-labelledby="opportunities-heading" className="space-y-6">
-      <div className="rounded-2xl border border-slate-800 bg-[#121824] p-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="rounded-2xl border border-emerald-500/35 bg-[#111827] p-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-medium text-sky-400">
-            Modules 07 & 08 · Opportunities & Internships/Jobs
+          <p className="text-xs font-medium text-emerald-300">
+            Modules 07 &amp; 08 · Opportunities &amp; Internships/Jobs
           </p>
-          <h2 id="opportunities-heading" className="mt-1 text-2xl font-bold text-slate-50">
+          <h2 id="opportunities-heading" className="mt-1 text-2xl font-bold text-white">
             Readiness-Gated Action Hub
           </h2>
           <p className="mt-1 text-sm text-slate-300">
@@ -81,11 +100,19 @@ export function OpportunitiesModule({
           type="button"
           disabled={isLoading}
           onClick={onRefresh}
-          className="min-h-[40px] rounded-lg bg-sky-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          className="min-h-[42px] rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:from-emerald-300 hover:to-cyan-300 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
         >
           {isLoading ? 'Syncing Gates...' : 'Sync Tailored Opportunities'}
         </button>
       </div>
+
+      <OffCampusBypassCard
+        profile={profile}
+        bypassData={bypassData}
+        isLoading={isBypassLoading}
+        onPersonalize={onPersonalizeBypass}
+        onOpenOutreach={onOpenOutreach}
+      />
 
       {isLoading && (
         <SkeletonLoader
@@ -95,16 +122,16 @@ export function OpportunitiesModule({
       )}
 
       {!isLoading && !data && (
-        <div className="rounded-xl border border-slate-800 bg-[#121824] p-8 text-center space-y-3">
+        <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-8 text-center space-y-3">
           <p className="text-sm text-slate-300">
             Sync the Action Hub to generate personalized opportunities for{' '}
-            <span className="font-semibold text-slate-100">{profile.targetRole}</span> gated by your{' '}
-            <span className="font-mono">{readiness.score}%</span> readiness score.
+            <span className="font-semibold text-white">{profile.targetRole}</span> gated by your{' '}
+            <span className="font-mono text-emerald-300">{readiness.score}%</span> readiness score.
           </p>
           <button
             type="button"
             onClick={onRefresh}
-            className="min-h-[40px] rounded-lg border border-slate-700 bg-[#0B0F17] px-4 py-2 text-xs font-semibold text-sky-300 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="min-h-[40px] rounded-lg border border-cyan-400/45 bg-[#090D16] px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             Generate Action Hub Now
           </button>
@@ -113,7 +140,7 @@ export function OpportunitiesModule({
 
       {!isLoading && data && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-800 bg-[#121824] p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <p className="text-sm text-slate-200">{data.readinessInterpretation}</p>
             <div className="w-full md:w-72 shrink-0">
               <label htmlFor="opportunities-filter" className="sr-only">
@@ -130,14 +157,14 @@ export function OpportunitiesModule({
                   value={filterQuery}
                   onChange={(e) => setFilterQuery(e.target.value)}
                   placeholder="Filter tracks, OSS, or roles..."
-                  className="w-full rounded-lg border border-slate-700 bg-[#0B0F17] pl-9 pr-3 py-2 text-xs text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="w-full rounded-lg border border-slate-700/90 bg-[#090D16] pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <h3 className="mb-3 text-base font-semibold text-slate-100">
+            <h3 className="mb-3 text-base font-semibold text-white">
               Module 07 · Tailored Hackathon Tracks
             </h3>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -148,8 +175,8 @@ export function OpportunitiesModule({
                     key={idx}
                     className={`rounded-xl border p-5 space-y-3 ${
                       unlocked
-                        ? 'border-emerald-500/40 bg-[#121824]'
-                        : 'border-slate-800 bg-[#121824]/70 opacity-85'
+                        ? 'border-emerald-400/45 bg-[#111827]'
+                        : 'border-slate-800/90 bg-[#111827]/80 opacity-90'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
@@ -174,8 +201,8 @@ export function OpportunitiesModule({
                         )}
                       </span>
                     </div>
-                    <h4 className="text-sm font-semibold text-slate-50">{track.name}</h4>
-                    <p className="text-xs text-sky-300">{track.theme}</p>
+                    <h4 className="text-sm font-semibold text-white">{track.name}</h4>
+                    <p className="text-xs text-cyan-300">{track.theme}</p>
                     <p className="text-xs leading-relaxed text-slate-300">{track.winningAngle}</p>
                   </article>
                 );
@@ -184,7 +211,7 @@ export function OpportunitiesModule({
           </div>
 
           <div>
-            <h3 className="mb-3 text-base font-semibold text-slate-100">
+            <h3 className="mb-3 text-base font-semibold text-white">
               Module 07 · High-Signal Open-Source Targets
             </h3>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -195,8 +222,8 @@ export function OpportunitiesModule({
                     key={idx}
                     className={`rounded-xl border p-5 space-y-3 ${
                       unlocked
-                        ? 'border-emerald-500/40 bg-[#121824]'
-                        : 'border-slate-800 bg-[#121824]/70'
+                        ? 'border-emerald-400/45 bg-[#111827]'
+                        : 'border-slate-800/90 bg-[#111827]/80'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
@@ -221,8 +248,8 @@ export function OpportunitiesModule({
                         )}
                       </span>
                     </div>
-                    <h4 className="text-sm font-semibold text-slate-50">{oss.repoCategory}</h4>
-                    <p className="text-xs text-sky-300">{oss.contributionType}</p>
+                    <h4 className="text-sm font-semibold text-white">{oss.repoCategory}</h4>
+                    <p className="text-xs text-violet-300">{oss.contributionType}</p>
                     <p className="text-xs leading-relaxed text-slate-300">
                       {oss.whyHiringManagersCare}
                     </p>
@@ -233,8 +260,8 @@ export function OpportunitiesModule({
           </div>
 
           <div>
-            <h3 className="mb-3 text-base font-semibold text-slate-100">
-              Module 08 · Readiness-Gated Internships & Full-Time Roles
+            <h3 className="mb-3 text-base font-semibold text-white">
+              Module 08 · Readiness-Gated Internships &amp; Full-Time Roles
             </h3>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {filteredRoles.map((role, idx) => {
@@ -244,8 +271,8 @@ export function OpportunitiesModule({
                     key={idx}
                     className={`rounded-xl border p-5 space-y-3 ${
                       unlocked
-                        ? 'border-emerald-500/40 bg-[#121824]'
-                        : 'border-slate-800 bg-[#121824]/70'
+                        ? 'border-emerald-400/45 bg-[#111827]'
+                        : 'border-slate-800/90 bg-[#111827]/80'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
@@ -270,8 +297,8 @@ export function OpportunitiesModule({
                         )}
                       </span>
                     </div>
-                    <h4 className="text-sm font-semibold text-slate-50">{role.roleTitle}</h4>
-                    <p className="text-xs text-sky-300">{role.companyTier}</p>
+                    <h4 className="text-sm font-semibold text-white">{role.roleTitle}</h4>
+                    <p className="text-xs text-cyan-300">{role.companyTier}</p>
                     <p className="text-xs leading-relaxed text-slate-300">
                       Required Proof: {role.keyProofRequired}
                     </p>

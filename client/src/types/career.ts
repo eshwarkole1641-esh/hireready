@@ -1,13 +1,59 @@
 export type WorkspaceTab =
-  'overview' | 'discover' | 'roadmap' | 'projects' | 'resume' | 'jury' | 'opportunities';
+  | 'overview'
+  | 'discover'
+  | 'roadmap'
+  | 'codeAudit'
+  | 'projects'
+  | 'resume'
+  | 'outreach'
+  | 'jury'
+  | 'opportunities'
+  | 'profile';
+
+export type AvatarStyle = 'cobalt' | 'emerald' | 'indigo' | 'amber';
+
+export interface ProfileSkill {
+  name: string;
+  level: number;
+}
 
 export interface StudentProfile {
-  collegeTopic: string;
+  fullName: string;
+  avatarStyle: AvatarStyle;
+  degreeProgram: string;
   currentSemester: string;
+  collegeName: string;
+  collegeTopic: string;
   targetRole: string;
   coreStack: string;
   weeklyHours: number;
+  dailySprintMinutes: number;
+  placementDeadline: string;
+  skills: ProfileSkill[];
   confusionNote: string;
+}
+
+export type SprintMode = 'regular' | 'crunch';
+
+export interface DailySprintTask {
+  id: string;
+  title: string;
+  durationMinutes: number;
+  category: 'Code Proof' | 'System Design' | 'Outreach' | 'DSA Why';
+  done: boolean;
+}
+
+export type ApplicationStage =
+  'Saved' | 'Applied' | 'OA / Task' | 'Interviewing' | 'Rejected' | 'Offer';
+
+export interface ApplicationEntry {
+  id: string;
+  company: string;
+  role: string;
+  tier: 'Startup' | 'Product MNC' | 'High-Growth Scaleup';
+  stage: ApplicationStage;
+  note: string;
+  updatedAt: string;
 }
 
 export interface DiscoverData {
@@ -81,6 +127,52 @@ export interface ResumeSurgeryData {
     priority: 'Critical' | 'High' | 'Recommended';
     howToProveIt: string;
   }>;
+}
+
+export interface CodeAuditData {
+  overallScore: number;
+  verdictLabel: string;
+  summary: string;
+  metrics: {
+    codeQuality: number;
+    securityHygiene: number;
+    testingRigor: number;
+    architectureDepth: number;
+    aiOriginality: number;
+  };
+  topFindings: Array<{
+    category: string;
+    severity: 'Critical' | 'High' | 'Polish';
+    issue: string;
+    concreteFix: string;
+    codePatch: string;
+  }>;
+  readmeUpgradeSummary: string;
+  juryDefenseHook: string;
+  repoMeta?: {
+    owner: string;
+    repo: string;
+    description: string;
+    primaryLanguage: string;
+    stars: number;
+    topFiles: string[];
+  };
+}
+
+export interface OutreachData {
+  strategySummary: string;
+  primaryMessage: {
+    subject: string;
+    body: string;
+    followUpAfterDays: number;
+  };
+  alternateLinkedInNote: string;
+  rejectionDiagnosis: {
+    likelyRootCause: string;
+    gapsIdentified: string[];
+    recovery72HrPlan: string[];
+  };
+  doNotSayWarnings: string[];
 }
 
 export interface JuryQuestion {

@@ -29,11 +29,11 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
 
   return (
     <section aria-labelledby="discover-heading" className="space-y-6">
-      <div className="rounded-2xl border border-slate-800 bg-[#121824] p-6">
+      <div className="rounded-2xl border border-cyan-500/35 bg-[#111827] p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-medium text-sky-400">Module 01 · Discover</p>
-            <h2 id="discover-heading" className="mt-1 text-2xl font-bold text-slate-50">
+            <p className="text-xs font-medium text-cyan-300">Module 01 · Discover</p>
+            <h2 id="discover-heading" className="mt-1 text-2xl font-bold text-white">
               Industry Reality Translator
             </h2>
             <p className="mt-1 text-sm text-slate-300">
@@ -56,7 +56,7 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="e.g., Arrays & Sliding Window, SQL Joins, OS Semaphores"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             />
           </div>
 
@@ -69,7 +69,7 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
               type="text"
               value={targetDomain}
               onChange={(e) => setTargetDomain(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="mt-1.5 w-full rounded-lg border border-slate-700/90 bg-[#090D16] px-3.5 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             />
           </div>
 
@@ -77,7 +77,7 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="w-full min-h-[42px] rounded-lg bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:from-cyan-300 hover:to-emerald-300 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
               {isLoading ? 'Translating...' : 'Translate to Production'}
             </button>
@@ -93,7 +93,7 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
       )}
 
       {!isLoading && !data && (
-        <div className="rounded-xl border border-slate-800 bg-[#121824] p-8 text-center">
+        <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-8 text-center">
           <p className="text-sm text-slate-300">
             Enter any college subject above to see why engineering teams actually use it in
             production.
@@ -104,11 +104,11 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
       {!isLoading && data && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-[#121824] p-6">
-              <h3 className="text-sm font-semibold text-slate-100">Why Industry Needs This</h3>
+            <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-6">
+              <h3 className="text-sm font-semibold text-white">Why Industry Needs This</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-300">{data.topicSummary}</p>
             </div>
-            <div className="rounded-xl border border-amber-500/30 bg-[#121824] p-6">
+            <div className="rounded-xl border border-amber-500/35 bg-[#111827] p-6">
               <h3 className="text-sm font-semibold text-amber-300">
                 The Blind Grind Trap to Avoid
               </h3>
@@ -117,19 +117,19 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
           </div>
 
           <div>
-            <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-100">
-              <Cpu className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
+            <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
+              <Cpu className="h-4 w-4 text-cyan-400 shrink-0" aria-hidden="true" />
               <span>Real-World Production Use Cases</span>
             </h3>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {data.productionUseCases.map((useCase, idx) => (
                 <article
                   key={idx}
-                  className="rounded-xl border border-slate-800 bg-[#121824] p-5 flex flex-col justify-between"
+                  className="rounded-xl border border-slate-800/90 bg-[#111827] p-5 flex flex-col justify-between"
                 >
                   <div>
-                    <p className="text-xs font-medium text-sky-400">{useCase.companyContext}</p>
-                    <h4 className="mt-2 text-sm font-semibold text-slate-50">
+                    <p className="text-xs font-medium text-cyan-300">{useCase.companyContext}</p>
+                    <h4 className="mt-2 text-sm font-semibold text-white">
                       {useCase.systemProblem}
                     </h4>
                     <p className="mt-2 text-xs leading-relaxed text-slate-300">
@@ -145,7 +145,7 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
           </div>
 
           <div>
-            <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-100">
+            <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
               <Briefcase className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
               <span>3 Concrete Industry Career Paths</span>
             </h3>
@@ -153,15 +153,15 @@ export function DiscoverModule({ profile, data, isLoading, onTranslate }: Discov
               {data.careerPaths.map((path, idx) => (
                 <article
                   key={idx}
-                  className="rounded-xl border border-slate-800 bg-[#121824] p-5 space-y-4"
+                  className="rounded-xl border border-violet-500/30 bg-[#111827] p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-emerald-300">{path.track}</span>
-                    <span className="font-mono tabular-nums text-slate-400">
+                    <span className="font-mono tabular-nums text-amber-300">
                       {path.salaryBandIndia}
                     </span>
                   </div>
-                  <h4 className="text-base font-semibold text-slate-50">{path.roleTitle}</h4>
+                  <h4 className="text-base font-semibold text-white">{path.roleTitle}</h4>
                   <div>
                     <p className="text-xs font-medium text-slate-400">Day-in-the-Life Breakdown</p>
                     <ul className="mt-2 space-y-1.5 text-xs text-slate-300 list-disc pl-4">

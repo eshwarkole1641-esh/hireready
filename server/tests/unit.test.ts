@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   MAX_PAYLOAD_BYTES,
+  codeAuditSchema,
   discoverSchema,
   juryStartSchema,
+  outreachSchema,
   roadmapSchema,
   sanitizeText,
 } from '../src/schemas/careerSchemas';
 import { CacheService } from '../src/services/cacheService';
 import { GeminiService } from '../src/services/geminiService';
+import { fetchPublicRepoEvidence, parseGitHubRepoUrl } from '../src/services/githubAuditService';
 import { validateAndExtractPdf } from '../src/services/pdfService';
 import { calculateIndustryReadiness } from '../src/services/readinessService';
 
@@ -173,5 +176,106 @@ describe('GeminiService Configuration Guards', () => {
         process.env.GEMINI_API_KEY = prevKey;
       }
     }
+  });
+});
+
+describe('Code Audit & Outreach Schemas + GitHub SSRF Guard', () => {
+  it('validates codeAuditSchema and outreachSchema bounds and sanitization', () => {
+    expect(() =>
+      codeAuditSchema.parse({
+        targetRole: 'Backend Engineer',
+        codeOrReadme: 'short',
+      }),
+    ).toThrow();
+
+    const parsedAudit = codeAuditSchema.parse({
+      targetRole: '<b>Backend Engineer</b>',
+      codeOrReadme: 'export async function limitRate(key: string) { return key.length > 0; }',
+      claimedStack: 'Node.js, Redis',
+    });
+    expect(parsedAudit.targetRole).toBe('Backend Engineer');
+
+    const parsedOutreach = outreachSchema.parse({
+      mode: 'rejectionRecovery',
+      targetRole: 'Software Engineer',
+      targetCompany: '<b>Razorpay</b>',
+      companyTier: 'High-Growth Scaleup',
+      proofHighlight: '<script>x()</script>Built idempotent webhook queue tested at 1000 req/s.',
+    });
+    expect(parsedOutreach.targetCompany).toBe('Razorpay');
+    expect(parsedOutreach.proofHighlight).toBe(
+      'Built idempotent webhook queue tested at 1000 req/s.',
+    );
+  });
+
+  it('strictly allows public https://github.com/owner/repo URLs and blocks SSRF targets', () => {
+    expect(parseGitHubRepoUrl('https://github.com/vercel/next.js')).toEqual({
+      owner: 'vercel',
+      repo: 'next.js',
+    });
+    expect(parseGitHubRepoUrl('https://github.com/octocat/hello-world.git')).toEqual({
+      owner: 'octocat',
+      repo: 'hello-world',
+    });
+
+    const invalidUrls = [
+      'http://github.com/octocat/hello-world',
+      'https://127.0.0.1/octocat/hello-world',
+      'https://localhost:3000/octocat/hello-world',
+      'https://user:pass@github.com/octocat/hello-world',
+      'https://github.com:8443/octocat/hello-world',
+      'https://evil.example.com/octocat/hello-world',
+      'https://github.com/octocat',
+    ];
+
+    for (const url of invalidUrls) {
+      let caught: unknown;
+      try {
+        parseGitHubRepoUrl(url);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toMatchObject({ statusCode: 400, code: 'INVALID_GITHUB_URL' });
+    }
+  });
+
+  it('fetches and sanitizes public GitHub repo evidence exclusively via api.github.com', async () => {
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith('/contents')) {
+        return new Response(
+          JSON.stringify([
+            { name: 'src', type: 'dir' },
+            { name: 'package.json', type: 'file' },
+          ]),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith('/readme')) {
+        return new Response('<script>bad()</script># Rate Limiter\nAtomic Lua Redis script.', {
+          status: 200,
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          description: '<b>Distributed</b> Redis limiter',
+          language: 'TypeScript',
+          topics: ['redis', 'rate-limiter'],
+          stargazers_count: 42,
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+
+    const evidence = await fetchPublicRepoEvidence(
+      'https://github.com/octocat/rate-limiter',
+      mockFetch,
+    );
+    expect(evidence.owner).toBe('octocat');
+    expect(evidence.repo).toBe('rate-limiter');
+    expect(evidence.description).toBe('Distributed Redis limiter');
+    expect(evidence.topFiles).toEqual(['src/', 'package.json']);
+    expect(evidence.readmeExcerpt).toBe('# Rate Limiter Atomic Lua Redis script.');
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 });

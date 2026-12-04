@@ -5,10 +5,12 @@ import { CacheService } from '../src/services/cacheService';
 import type {
   AgentCoachResponse,
   AiExecutionService,
+  CodeAuditResponse,
   DiscoverResponse,
   JuryEvaluationResponse,
   JuryStartResponse,
   OpportunitiesResponse,
+  OutreachResponse,
   ProjectsResponse,
   ResumeSurgeryResponse,
   RoadmapResponse,
@@ -191,6 +193,45 @@ function createMockAiService(): AiExecutionService {
         },
       ],
     })),
+    auditCodeProof: vi.fn(async (): Promise<CodeAuditResponse> => ({
+      overallScore: 88,
+      verdictLabel: 'Solid Foundation — Needs Concurrency Guard',
+      summary: 'Clean TypeScript middleware; non-atomic GET+INCR introduces a race hazard.',
+      metrics: {
+        codeQuality: 86,
+        securityHygiene: 92,
+        testingRigor: 78,
+        architectureDepth: 90,
+        aiOriginality: 94,
+      },
+      topFindings: [
+        {
+          category: 'Concurrency',
+          severity: 'Critical',
+          issue: 'Non-atomic Redis GET followed by INCR drops quota enforcement under load.',
+          concreteFix: 'Combine check and increment inside a single Redis Lua script.',
+          codePatch: 'local count = redis.call("INCR", KEYS[1])\nreturn count <= tonumber(ARGV[1])',
+        },
+      ],
+      readmeUpgradeSummary: 'Document p99 benchmark under 500 concurrent clients.',
+      juryDefenseHook: 'Redis Lua atomicity vs. optimistic transaction retry.',
+    })),
+    generateOutreachRecovery: vi.fn(async (): Promise<OutreachResponse> => ({
+      strategySummary: 'Lead directly with your p99 rate-limiter benchmark.',
+      primaryMessage: {
+        subject: 'Backend Intern · Built atomic Redis rate limiter (sub-2ms p99)',
+        body: 'Hi team, I built an atomic Lua sliding-window limiter benchmarked at 1k req/s...',
+        followUpAfterDays: 4,
+      },
+      alternateLinkedInNote:
+        'Hi! Built an atomic Redis rate limiter (2ms p99) and admire your API infra.',
+      rejectionDiagnosis: {
+        likelyRootCause: 'Generic project descriptions without concurrency/testing proof.',
+        gapsIdentified: ['Missing k6 load test numbers'],
+        recovery72HrPlan: ['Add load benchmark table to README', 'Write 5 Vitest race tests'],
+      },
+      doNotSayWarnings: ['Avoid "I am passionate and a quick learner" without metrics.'],
+    })),
   };
 }
 
@@ -357,5 +398,54 @@ describe('HireReadyOS API Integration Tests', () => {
 
     expect(crossOriginRes.status).toBe(403);
     expect(crossOriginRes.body.error.code).toBe('CORS_FORBIDDEN');
+  });
+
+  it('supports /api/code-audit and /api/outreach with caching and rejects invalid GitHub URLs', async () => {
+    const aiService = createMockAiService();
+    const app = createApp({ aiService, cacheService: new CacheService(300), rateLimitMax: 50 });
+
+    const auditPayload = {
+      codeOrReadme:
+        'export async function checkLimit(redis: any, key: string) { const n = await redis.get(key); return Number(n) < 10; }',
+      targetRole: 'Backend Engineer',
+      claimedStack: 'TypeScript, Redis',
+    };
+
+    const firstAudit = await request(app).post('/api/code-audit').send(auditPayload);
+    expect(firstAudit.status).toBe(200);
+    expect(firstAudit.body.cached).toBe(false);
+    expect(firstAudit.body.data.overallScore).toBe(88);
+    expect(firstAudit.body.data.metrics.codeQuality).toBe(86);
+
+    const secondAudit = await request(app).post('/api/code-audit').send(auditPayload);
+    expect(secondAudit.status).toBe(200);
+    expect(secondAudit.body.cached).toBe(true);
+    expect(aiService.auditCodeProof).toHaveBeenCalledTimes(1);
+
+    const badRepoRes = await request(app).post('/api/code-audit').send({
+      repoUrl: 'http://127.0.0.1:8080/internal/secret-repo',
+      targetRole: 'Backend Engineer',
+    });
+    expect(badRepoRes.status).toBe(400);
+    expect(badRepoRes.body.error.code).toBe('INVALID_GITHUB_URL');
+
+    const outreachPayload = {
+      mode: 'rejectionRecovery',
+      targetRole: 'Backend Engineer Intern',
+      targetCompany: 'Razorpay',
+      companyTier: 'High-Growth Scaleup',
+      proofHighlight: 'Engineered atomic Redis Lua rate limiter with p99 < 2ms under 1k req/s.',
+      rejectionContext: 'Rejected after resume screen.',
+    };
+
+    const firstOutreach = await request(app).post('/api/outreach').send(outreachPayload);
+    expect(firstOutreach.status).toBe(200);
+    expect(firstOutreach.body.cached).toBe(false);
+    expect(firstOutreach.body.data.rejectionDiagnosis.gapsIdentified).toHaveLength(1);
+
+    const secondOutreach = await request(app).post('/api/outreach').send(outreachPayload);
+    expect(secondOutreach.status).toBe(200);
+    expect(secondOutreach.body.cached).toBe(true);
+    expect(aiService.generateOutreachRecovery).toHaveBeenCalledTimes(1);
   });
 });

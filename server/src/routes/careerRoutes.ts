@@ -26,6 +26,8 @@ export function createCareerRouter(controller: CareerController): Router {
   router.post('/jury/start', controller.juryStart);
   router.post('/jury/evaluate', controller.juryEvaluate);
   router.post('/opportunities', controller.opportunities);
+  router.post('/code-audit', controller.codeAudit);
+  router.post('/outreach', controller.outreach);
 
   return router;
 }

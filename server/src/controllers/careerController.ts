@@ -1,17 +1,21 @@
 import { NextFunction, Request, Response } from 'express';
+import { ZodType } from 'zod';
 import { AppError } from '../middleware/errorMiddleware';
 import {
   agentCoachSchema,
+  codeAuditSchema,
   discoverSchema,
   juryEvaluateSchema,
   juryStartSchema,
   opportunitiesSchema,
+  outreachSchema,
   projectsSchema,
   resumeSurgerySchema,
   roadmapSchema,
 } from '../schemas/careerSchemas';
 import { CacheService } from '../services/cacheService';
 import type { AiExecutionService } from '../services/geminiService';
+import { fetchPublicRepoEvidence } from '../services/githubAuditService';
 import { validateAndExtractPdf } from '../services/pdfService';
 
 /**
@@ -22,6 +26,31 @@ export class CareerController {
     private readonly aiService: AiExecutionService,
     private readonly cache: CacheService,
   ) {}
+
+  /** Shared cache-through handler reducing controller duplication across standard JSON endpoints. */
+  private async handleCachedPost<TInput, TResult>(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    namespace: string,
+    schema: ZodType<TInput>,
+    executor: (input: TInput) => Promise<TResult>,
+  ): Promise<void> {
+    try {
+      const input = schema.parse(req.body);
+      const cacheKey = this.cache.buildKey(namespace, input);
+      const cached = this.cache.get<TResult>(cacheKey);
+      if (cached) {
+        res.status(200).json({ data: cached, cached: true, cacheKey });
+        return;
+      }
+      const data = await executor(input);
+      this.cache.set(cacheKey, data);
+      res.status(200).json({ data, cached: false, cacheKey });
+    } catch (error) {
+      next(error);
+    }
+  }
 
   /** GET /api/health - Returns server liveness and cache statistics. */
   public health = (_req: Request, res: Response): void => {
@@ -34,76 +63,28 @@ export class CareerController {
   };
 
   /** POST /api/discover - Module 1: Industry Reality Translator. */
-  public discover = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = discoverSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('discover', input);
-      const cached = this.cache.get(cacheKey);
-      if (cached) {
-        res.status(200).json({ data: cached, cached: true, cacheKey });
-        return;
-      }
-      const data = await this.aiService.translateIndustryReality(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
-    } catch (error) {
-      next(error);
-    }
-  };
+  public discover = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'discover', discoverSchema, (input) =>
+      this.aiService.translateIndustryReality(input),
+    );
 
   /** POST /api/roadmap - Modules 2 & 3: Purpose-Driven Reverse Roadmap. */
-  public roadmap = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = roadmapSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('roadmap', input);
-      const cached = this.cache.get(cacheKey);
-      if (cached) {
-        res.status(200).json({ data: cached, cached: true, cacheKey });
-        return;
-      }
-      const data = await this.aiService.generateReverseRoadmap(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
-    } catch (error) {
-      next(error);
-    }
-  };
+  public roadmap = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'roadmap', roadmapSchema, (input) =>
+      this.aiService.generateReverseRoadmap(input),
+    );
 
   /** POST /api/agent-coach - Module 3: Dynamic Roadmap Sidebar Coach. */
-  public agentCoach = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = agentCoachSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('agent-coach', input);
-      const cached = this.cache.get(cacheKey);
-      if (cached) {
-        res.status(200).json({ data: cached, cached: true, cacheKey });
-        return;
-      }
-      const data = await this.aiService.coachRoadmapStep(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
-    } catch (error) {
-      next(error);
-    }
-  };
+  public agentCoach = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'agent-coach', agentCoachSchema, (input) =>
+      this.aiService.coachRoadmapStep(input),
+    );
 
   /** POST /api/projects - Module 4: Anti-Tutorial Project Generator. */
-  public projects = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = projectsSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('projects', input);
-      const cached = this.cache.get(cacheKey);
-      if (cached) {
-        res.status(200).json({ data: cached, cached: true, cacheKey });
-        return;
-      }
-      const data = await this.aiService.generateAntiTutorialProjects(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
-    } catch (error) {
-      next(error);
-    }
-  };
+  public projects = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'projects', projectsSchema, (input) =>
+      this.aiService.generateAntiTutorialProjects(input),
+    );
 
   /** POST /api/resume-surgery - Module 5: Resume Surgery Before/After Redline Diff (text or PDF). */
   public resumeSurgery = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -155,56 +136,54 @@ export class CareerController {
   };
 
   /** POST /api/jury/start - Module 6: Hiring Jury 5-Question Panel Generation. */
-  public juryStart = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = juryStartSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('jury-start', input);
-      const cached = this.cache.get(cacheKey);
-      if (cached) {
-        res.status(200).json({ data: cached, cached: true, cacheKey });
-        return;
-      }
-      const data = await this.aiService.startHiringJury(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
-    } catch (error) {
-      next(error);
-    }
-  };
+  public juryStart = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'jury-start', juryStartSchema, (input) =>
+      this.aiService.startHiringJury(input),
+    );
 
   /** POST /api/jury/evaluate - Module 6: Hiring Jury Verdict Scoring. */
-  public juryEvaluate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public juryEvaluate = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'jury-evaluate', juryEvaluateSchema, (input) =>
+      this.aiService.evaluateHiringJury(input),
+    );
+
+  /** POST /api/opportunities - Modules 7 & 8: Readiness-Gated Action Hub. */
+  public opportunities = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'opportunities', opportunitiesSchema, (input) =>
+      this.aiService.recommendOpportunities(input),
+    );
+
+  /** POST /api/code-audit - Code Proof Lab: Public GitHub Repository & Snippet Auditor. */
+  public codeAudit = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = juryEvaluateSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('jury-evaluate', input);
+      const input = codeAuditSchema.parse(req.body);
+      const repoEvidence = input.repoUrl ? await fetchPublicRepoEvidence(input.repoUrl) : undefined;
+
+      const cachePayload = {
+        ...input,
+        repoHashHint: repoEvidence
+          ? `${repoEvidence.owner}/${repoEvidence.repo}:${repoEvidence.readmeExcerpt.slice(0, 120)}`
+          : '',
+      };
+      const cacheKey = this.cache.buildKey('code-audit', cachePayload);
       const cached = this.cache.get(cacheKey);
       if (cached) {
         res.status(200).json({ data: cached, cached: true, cacheKey });
         return;
       }
-      const data = await this.aiService.evaluateHiringJury(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
+
+      const data = await this.aiService.auditCodeProof(input, repoEvidence);
+      const responsePayload = { ...data, repoMeta: repoEvidence };
+      this.cache.set(cacheKey, responsePayload);
+      res.status(200).json({ data: responsePayload, cached: false, cacheKey });
     } catch (error) {
       next(error);
     }
   };
 
-  /** POST /api/opportunities - Modules 7 & 8: Readiness-Gated Action Hub. */
-  public opportunities = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = opportunitiesSchema.parse(req.body);
-      const cacheKey = this.cache.buildKey('opportunities', input);
-      const cached = this.cache.get(cacheKey);
-      if (cached) {
-        res.status(200).json({ data: cached, cached: true, cacheKey });
-        return;
-      }
-      const data = await this.aiService.recommendOpportunities(input);
-      this.cache.set(cacheKey, data);
-      res.status(200).json({ data, cached: false, cacheKey });
-    } catch (error) {
-      next(error);
-    }
-  };
+  /** POST /api/outreach - Outreach, Referral & Rejection Recovery Studio. */
+  public outreach = (req: Request, res: Response, next: NextFunction): Promise<void> =>
+    this.handleCachedPost(req, res, next, 'outreach', outreachSchema, (input) =>
+      this.aiService.generateOutreachRecovery(input),
+    );
 }

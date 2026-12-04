@@ -1,15 +1,30 @@
-import { GoogleGenAI, Schema, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, Schema, ThinkingLevel } from '@google/genai';
 import { AppError } from '../middleware/errorMiddleware';
 import type {
   AgentCoachInput,
+  CodeAuditInput,
   DiscoverInput,
   JuryEvaluateInput,
   JuryStartInput,
   OpportunitiesInput,
+  OutreachInput,
   ProjectsInput,
   ResumeSurgeryInput,
   RoadmapInput,
 } from '../schemas/careerSchemas';
+import {
+  AGENT_COACH_SCHEMA,
+  CODE_AUDIT_SCHEMA,
+  DISCOVER_SCHEMA,
+  JURY_EVALUATE_SCHEMA,
+  JURY_START_SCHEMA,
+  OPPORTUNITIES_SCHEMA,
+  OUTREACH_SCHEMA,
+  PROJECTS_SCHEMA,
+  RESUME_SURGERY_SCHEMA,
+  ROADMAP_SCHEMA,
+} from '../schemas/geminiSchemas';
+import type { GitHubRepoEvidence } from './githubAuditService';
 
 export interface DiscoverResponse {
   topicSummary: string;
@@ -139,6 +154,44 @@ export interface OpportunitiesResponse {
   }>;
 }
 
+export interface CodeAuditResponse {
+  overallScore: number;
+  verdictLabel: string;
+  summary: string;
+  metrics: {
+    codeQuality: number;
+    securityHygiene: number;
+    testingRigor: number;
+    architectureDepth: number;
+    aiOriginality: number;
+  };
+  topFindings: Array<{
+    category: string;
+    severity: 'Critical' | 'High' | 'Polish';
+    issue: string;
+    concreteFix: string;
+    codePatch: string;
+  }>;
+  readmeUpgradeSummary: string;
+  juryDefenseHook: string;
+}
+
+export interface OutreachResponse {
+  strategySummary: string;
+  primaryMessage: {
+    subject: string;
+    body: string;
+    followUpAfterDays: number;
+  };
+  alternateLinkedInNote: string;
+  rejectionDiagnosis: {
+    likelyRootCause: string;
+    gapsIdentified: string[];
+    recovery72HrPlan: string[];
+  };
+  doNotSayWarnings: string[];
+}
+
 export interface AiExecutionService {
   translateIndustryReality(input: DiscoverInput): Promise<DiscoverResponse>;
   generateReverseRoadmap(input: RoadmapInput): Promise<RoadmapResponse>;
@@ -151,277 +204,12 @@ export interface AiExecutionService {
   startHiringJury(input: JuryStartInput): Promise<JuryStartResponse>;
   evaluateHiringJury(input: JuryEvaluateInput): Promise<JuryEvaluationResponse>;
   recommendOpportunities(input: OpportunitiesInput): Promise<OpportunitiesResponse>;
+  auditCodeProof(
+    input: CodeAuditInput,
+    repoEvidence?: GitHubRepoEvidence,
+  ): Promise<CodeAuditResponse>;
+  generateOutreachRecovery(input: OutreachInput): Promise<OutreachResponse>;
 }
-
-const DISCOVER_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    topicSummary: { type: Type.STRING },
-    blindGrindTrap: { type: Type.STRING },
-    productionUseCases: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          companyContext: { type: Type.STRING },
-          systemProblem: { type: Type.STRING },
-          howTopicSolvesIt: { type: Type.STRING },
-          measurableImpact: { type: Type.STRING },
-        },
-        required: ['companyContext', 'systemProblem', 'howTopicSolvesIt', 'measurableImpact'],
-      },
-    },
-    careerPaths: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          track: { type: Type.STRING },
-          roleTitle: { type: Type.STRING },
-          dayInTheLife: { type: Type.ARRAY, items: { type: Type.STRING } },
-          coreProductionSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
-          salaryBandIndia: { type: Type.STRING },
-        },
-        required: ['track', 'roleTitle', 'dayInTheLife', 'coreProductionSkills', 'salaryBandIndia'],
-      },
-    },
-  },
-  required: ['topicSummary', 'blindGrindTrap', 'productionUseCases', 'careerPaths'],
-};
-
-const ROADMAP_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    goalSummary: { type: Type.STRING },
-    reverseStrategy: { type: Type.STRING },
-    milestones: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          id: { type: Type.STRING },
-          phase: { type: Type.STRING },
-          title: { type: Type.STRING },
-          whyItMatters: { type: Type.STRING },
-          actionableDeliverable: { type: Type.STRING },
-          estimatedHours: { type: Type.INTEGER },
-        },
-        required: [
-          'id',
-          'phase',
-          'title',
-          'whyItMatters',
-          'actionableDeliverable',
-          'estimatedHours',
-        ],
-      },
-    },
-  },
-  required: ['goalSummary', 'reverseStrategy', 'milestones'],
-};
-
-const AGENT_COACH_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    statusHeadline: { type: Type.STRING },
-    tacticalAdvice: { type: Type.STRING },
-    verificationChecklist: { type: Type.ARRAY, items: { type: Type.STRING } },
-    recommendedMicroTask: { type: Type.STRING },
-  },
-  required: ['statusHeadline', 'tacticalAdvice', 'verificationChecklist', 'recommendedMicroTask'],
-};
-
-const PROJECTS_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    bannedClones: { type: Type.ARRAY, items: { type: Type.STRING } },
-    projects: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          problemStatement: { type: Type.STRING },
-          engineeringConstraints: { type: Type.ARRAY, items: { type: Type.STRING } },
-          architecturalTradeoffs: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                decision: { type: Type.STRING },
-                optionA: { type: Type.STRING },
-                optionB: { type: Type.STRING },
-                recommendedChoice: { type: Type.STRING },
-              },
-              required: ['decision', 'optionA', 'optionB', 'recommendedChoice'],
-            },
-          },
-          hireabilityRubric: { type: Type.ARRAY, items: { type: Type.STRING } },
-          twentyPercentOriginalityHook: { type: Type.STRING },
-        },
-        required: [
-          'title',
-          'problemStatement',
-          'engineeringConstraints',
-          'architecturalTradeoffs',
-          'hireabilityRubric',
-          'twentyPercentOriginalityHook',
-        ],
-      },
-    },
-  },
-  required: ['bannedClones', 'projects'],
-};
-
-const RESUME_SURGERY_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    roleFitSummary: { type: Type.STRING },
-    atsImpactDelta: { type: Type.STRING },
-    bulletDiffs: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          section: { type: Type.STRING },
-          beforeWeak: { type: Type.STRING },
-          afterMetricDriven: { type: Type.STRING },
-          engineeringRationale: { type: Type.STRING },
-        },
-        required: ['section', 'beforeWeak', 'afterMetricDriven', 'engineeringRationale'],
-      },
-    },
-    missingSkills: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          skill: { type: Type.STRING },
-          priority: { type: Type.STRING },
-          howToProveIt: { type: Type.STRING },
-        },
-        required: ['skill', 'priority', 'howToProveIt'],
-      },
-    },
-  },
-  required: ['roleFitSummary', 'atsImpactDelta', 'bulletDiffs', 'missingSkills'],
-};
-
-const JURY_START_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    panelBriefing: { type: Type.STRING },
-    suspectedAiBoilerplate: { type: Type.STRING },
-    twentyPercentFocus: { type: Type.STRING },
-    questions: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          id: { type: Type.STRING },
-          panelist: { type: Type.STRING },
-          focusArea: { type: Type.STRING },
-          question: { type: Type.STRING },
-          whatJuryListensFor: { type: Type.STRING },
-        },
-        required: ['id', 'panelist', 'focusArea', 'question', 'whatJuryListensFor'],
-      },
-    },
-  },
-  required: ['panelBriefing', 'suspectedAiBoilerplate', 'twentyPercentFocus', 'questions'],
-};
-
-const JURY_EVALUATE_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    scores: {
-      type: Type.OBJECT,
-      properties: {
-        depthOfUnderstanding: { type: Type.INTEGER },
-        tradeoffReasoning: { type: Type.INTEGER },
-        hireability: { type: Type.INTEGER },
-        overallScore: { type: Type.INTEGER },
-      },
-      required: ['depthOfUnderstanding', 'tradeoffReasoning', 'hireability', 'overallScore'],
-    },
-    verdictStatus: { type: Type.STRING },
-    panelistFeedback: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          panelist: { type: Type.STRING },
-          critique: { type: Type.STRING },
-          strengthNoted: { type: Type.STRING },
-        },
-        required: ['panelist', 'critique', 'strengthNoted'],
-      },
-    },
-    redFlagsDetected: { type: Type.ARRAY, items: { type: Type.STRING } },
-    actionableNextSteps: { type: Type.ARRAY, items: { type: Type.STRING } },
-    verdictSummary: { type: Type.STRING },
-  },
-  required: [
-    'scores',
-    'verdictStatus',
-    'panelistFeedback',
-    'redFlagsDetected',
-    'actionableNextSteps',
-    'verdictSummary',
-  ],
-};
-
-const OPPORTUNITIES_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    readinessInterpretation: { type: Type.STRING },
-    hackathonTracks: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          name: { type: Type.STRING },
-          theme: { type: Type.STRING },
-          requiredReadiness: { type: Type.INTEGER },
-          winningAngle: { type: Type.STRING },
-        },
-        required: ['name', 'theme', 'requiredReadiness', 'winningAngle'],
-      },
-    },
-    openSourceTargets: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          repoCategory: { type: Type.STRING },
-          contributionType: { type: Type.STRING },
-          requiredReadiness: { type: Type.INTEGER },
-          whyHiringManagersCare: { type: Type.STRING },
-        },
-        required: [
-          'repoCategory',
-          'contributionType',
-          'requiredReadiness',
-          'whyHiringManagersCare',
-        ],
-      },
-    },
-    targetRoles: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          roleTitle: { type: Type.STRING },
-          companyTier: { type: Type.STRING },
-          requiredReadiness: { type: Type.INTEGER },
-          keyProofRequired: { type: Type.STRING },
-        },
-        required: ['roleTitle', 'companyTier', 'requiredReadiness', 'keyProofRequired'],
-      },
-    },
-  },
-  required: ['readinessInterpretation', 'hackathonTracks', 'openSourceTargets', 'targetRoles'],
-};
 
 const RETIRED_MODELS = new Set([
   'gemini-1.5-flash',
@@ -744,6 +532,59 @@ export class GeminiService implements AiExecutionService {
       'You are an Engineering Placement & Open-Source Strategist matching verified readiness scores to high-signal opportunities.',
       prompt,
       OPPORTUNITIES_SCHEMA,
+    );
+  }
+
+  /** Audits real GitHub repository artifacts or code snippets across 5 engineering rigor axes. */
+  public async auditCodeProof(
+    input: CodeAuditInput,
+    repoEvidence?: GitHubRepoEvidence,
+  ): Promise<CodeAuditResponse> {
+    const evidenceBlock = repoEvidence
+      ? [
+          `GitHub Repository: ${repoEvidence.owner}/${repoEvidence.repo} (${repoEvidence.stars} stars, primary language: ${repoEvidence.primaryLanguage})`,
+          `Repo Description: ${repoEvidence.description}`,
+          `Topics: ${repoEvidence.topics.join(', ') || 'None'}`,
+          `Root Structure: ${repoEvidence.topFiles.join(', ') || 'Unavailable'}`,
+          `README Excerpt:\n${repoEvidence.readmeExcerpt || 'Missing README.md'}`,
+        ].join('\n')
+      : '';
+
+    const prompt = [
+      `Target Role: ${input.targetRole}`,
+      `Claimed Stack: ${input.claimedStack}`,
+      evidenceBlock,
+      input.codeOrReadme ? `Submitted Code / Architecture Snippet:\n${input.codeOrReadme}` : '',
+      'Audit this proof-of-work honestly from 0 to 100 across codeQuality, securityHygiene, testingRigor, architectureDepth, and aiOriginality (high score = strong human ownership, low tutorial/AI clone smell).',
+      'Return 3-4 prioritized findings (severity strictly "Critical", "High", or "Polish") with concrete copy-paste code/config patches, one concise README upgrade paragraph, and a single juryDefenseHook summarizing the strongest technical area to defend.',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    return this.generateJson<CodeAuditResponse>(
+      'You are a Principal Code Reviewer & Hiring Bar Raiser auditing student GitHub repositories for production code quality, security hygiene, testing rigor, and non-clone depth.',
+      prompt,
+      CODE_AUDIT_SCHEMA,
+    );
+  }
+
+  /** Crafts non-spammy referral/cold outreach and 72-hour post-rejection recovery plans. */
+  public async generateOutreachRecovery(input: OutreachInput): Promise<OutreachResponse> {
+    const prompt = [
+      `Mode: ${input.mode}`,
+      `Target Role: ${input.targetRole}`,
+      `Target Company / Team: ${input.targetCompany} (${input.companyTier})`,
+      `Verified Student Proof-of-Work:\n${input.proofHighlight}`,
+      input.rejectionContext
+        ? `Rejection / OA / Ghosting Context:\n${input.rejectionContext}`
+        : 'No rejection paste provided—focus on cold referral positioning and pre-emptive screening risks.',
+      'Draft an authentic, concise outreach email/DM referencing real engineering specifics (never generic "I am passionate" fluff), a <= 280-char LinkedIn connection note, an honest rejection root-cause & 72-hour gap-fix plan, and 3 explicit anti-cringe warnings.',
+    ].join('\n\n');
+
+    return this.generateJson<OutreachResponse>(
+      'You are a Senior Engineering Hiring Manager & Career Strategist helping students turn real proof-of-work into referrals and bounce back cleanly from OA/interview rejections.',
+      prompt,
+      OUTREACH_SCHEMA,
     );
   }
 }
